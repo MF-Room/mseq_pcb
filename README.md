@@ -2,8 +2,8 @@
 
 [![KiCad ERC / DRC](https://github.com/MF-Room/mseq_pcb/actions/workflows/kicad-checks.yml/badge.svg)](https://github.com/MF-Room/mseq_pcb/actions/workflows/kicad-checks.yml)
 
-KiCad 10 hardware design for [MSeq embedded](https://github.com/MF-Room/mseq_embedded),
-the microcontroller implementation of the [MSeq](https://github.com/MF-Room/mseq) MIDI sequencer.
+KiCad 10 hardware design for the MSeq board, which runs [mseq_rt](https://github.com/MF-Room/mseq_rt) apps:
+the microcontroller side of the [MSeq](https://github.com/MF-Room/mseq) MIDI sequencer.
 
 ## Main specs
 * MCU: STM32F413CHU6 (Arm Cortex-M4F, 100 MHz), 25 MHz HSE and 32.768 kHz LSE crystals
@@ -18,7 +18,7 @@ the microcontroller implementation of the [MSeq](https://github.com/MF-Room/mseq
 
 ## Related repositories
 * [mseq_pcb_tb](https://github.com/MF-Room/mseq_pcb_tb) — test bench for the MSeq PCB
-* [mseq_embedded](https://github.com/MF-Room/mseq_embedded) — microcontroller implementation of MSeq
+* [mseq_rt](https://github.com/MF-Room/mseq_rt) — runs an MSeq app on this board, or on the desktop
 * [mseq](https://github.com/MF-Room/mseq) — lightweight MIDI sequencer framework written in Rust
 
 ## License
