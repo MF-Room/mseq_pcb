@@ -19,6 +19,8 @@ the microcontroller side of the [MSeq](https://github.com/MF-Room/mseq) MIDI seq
 ## Related repositories
 * [mseq_pcb_tb](https://github.com/MF-Room/mseq_pcb_tb) — test bench for the MSeq PCB
 * [mseq_rt](https://github.com/MF-Room/mseq_rt) — runs an MSeq app on this board, or on the desktop
+* [mseq_link](https://github.com/MF-Room/mseq_link) — programs this board through its USB-C port, with no debug probe: its app, and the data it keeps on the NOR flash
+* [mseq_drivers](https://github.com/MF-Room/mseq_drivers) — drivers for this board's OLED and NOR flash
 * [mseq](https://github.com/MF-Room/mseq) — lightweight MIDI sequencer framework written in Rust
 
 ## License
