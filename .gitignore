@@ -72,3 +72,12 @@ assembly/
 # Fabrication Toolkit (JLCPCB export plugin) output and per-project options
 production/
 fabrication-toolkit-options.json
+
+# The case's cutting files are committed; its copy of the project for the 3D view is rewritten by
+# the script
+!case/out/
+case/out/3d/
+
+# KiCad's local history, and Python's bytecode
+.history/
+__pycache__/
