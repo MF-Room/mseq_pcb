@@ -47,7 +47,8 @@ STANDOFF_RADIUS = 3.2  # M3 hex standoff, 5.5 mm across flats: 6.35 mm across co
 ARC_STEPS = 24  # segments per quarter circle
 
 # The MIDI sockets: DIN-504 drawing (Legion/Haoyu, LCSC C23689428). The front face is 21.0 wide
-# and 19.5 tall; the socket's opening is 14.0 across, centred 10.0 above the board.
+# and 19.5 tall; the socket's opening is 14.0 across, centred 10.0 above the board. The sockets
+# clip into each other, about 19.5 mm apart, which leaves no room for acrylic between the plugs.
 DIN_WIDTH = 21.0
 DIN_HEIGHT = 19.5
 DIN_CENTRE = 10.0
@@ -56,7 +57,10 @@ DIN_OPENING = 14.0
 # (measured on ESI's photo, against the standard 13.2 mm sleeve). Only 8 mm of metal sticks out of
 # it, so the body must go through the panel, or the plug barely enters the socket.
 DIN_PLUG = 16.0
-DIN_HOLE = 20.0  # in the panel: room for that body, and most other moulded MIDI plugs
+# In the panel, one slot over the 4 sockets with round ends, this tall and centred on their
+# openings: room for that body, and its top edge 0.5 mm under the sockets' top, so no gap shows
+# over them.
+DIN_HOLE = 18.0
 DINS = [("MIDI_IN1", "MIDI IN 1"), ("MIDI_IN2", "MIDI IN 2"), ("MIDI_OUT1", "MIDI OUT"), ("MIDI_THRU1", "MIDI THRU")]
 
 USB_HEIGHT = 3.2  # HRO TYPE-C-31-M-12: about 3.2 mm tall; its opening is centred at half that
@@ -100,7 +104,9 @@ SCREW_HEAD = (5.5, 2.0)  # M3 screw head: diameter, height (3D view only)
 
 # Engraving: the outlines in labels.json (Geist Bold, upright and centred), at the size the board's
 # silkscreen had them: 1.5 mm text, and 4 mm for "MSeq". These scale them.
-LABEL_SCALE = 2.0  # MIDI and USB labels, just inside the connector side
+# MIDI and USB labels, just inside the connector side: at most this, and less when two sockets are
+# too close for their labels to keep LABEL_GAP (in steps of 0.05)
+LABEL_SCALE = 2.0
 SWITCH_LABEL_SCALE = 1.25  # ON/OFF, RESET, MST/SLV, BOOT, just inside the switch side
 LABEL_INSET = 1.5  # from the panels' inner faces
 LABEL_GAP = 1.0  # at least this much between two labels
@@ -270,7 +276,11 @@ def rounded_rect(x0, y0, x1, y1, r):
     for cx, cy, a0 in ((x0 + r, y0 + r, 180), (x1 - r, y0 + r, 270), (x1 - r, y1 - r, 0), (x0 + r, y1 - r, 90)):
         for k in range(ARC_STEPS + 1):
             a = math.radians(a0 + 90 * k / ARC_STEPS)
-            pts.append((cx + r * math.cos(a), cy + r * math.sin(a)))
+            p = (cx + r * math.cos(a), cy + r * math.sin(a))
+            if math.dist(p, pts[-1]) > 1e-9:  # with r at half a side, two arcs meet
+                pts.append(p)
+    if math.dist(pts[-1], pts[0]) <= 1e-9:
+        pts.pop()
     return pts
 
 
@@ -421,11 +431,14 @@ class Case:
         self.holes = {s.name: [] for s in self.sides}
         self.access = []
         conn = self.side("connectors")
+        z, us = BOARD_TOP + DIN_CENTRE, []
         for ref, label in DINS:
             fp = fps[ref]
-            u, z = conn.u((fp.courtyard[0] + fp.courtyard[2]) / 2), BOARD_TOP + DIN_CENTRE
-            self.holes["connectors"].append((label, "circle", (u, z, DIN_HOLE)))
+            u = conn.u((fp.courtyard[0] + fp.courtyard[2]) / 2)
+            us.append(u)
             self.access.append((f"{label} plug", conn, "circle", (u, z, DIN_PLUG), c))
+        r = DIN_HOLE / 2
+        self.holes["connectors"].append(("MIDI slot", "rect", (min(us) - r, z - r, max(us) + r, z + r, r)))
         usb = fps["USB1"]
         uc, zc = conn.u((usb.courtyard[0] + usb.courtyard[2]) / 2), BOARD_TOP + USB_HEIGHT / 2
         w, h = USB_HOLE
@@ -514,9 +527,20 @@ class Case:
             shift = (0.0 if right is None else right - bx1, 0.0 if top is None else top - by0)
             placed.append([[(px + shift[0], py + shift[1]) for px, py in poly] for poly in out])
 
-        for ref, text in DINS:
-            place(text, fps[ref].x, 0.0, LABEL_SCALE, top=iy0 + LABEL_INSET)
-        place("USB", fps["USB1"].x, 0.0, LABEL_SCALE, top=iy0 + LABEL_INSET)
+        # The connector labels, each centred over its socket: as large as LABEL_SCALE, or as the
+        # closest two allow.
+        row = [(fps[ref].x, text) for ref, text in DINS] + [(fps["USB1"].x, "USB")]
+        for _, text in row:
+            check(text in glyphs, f"labels.json has no outline for {text!r}")
+        width = {text: max(x for poly in glyphs[text] for x, _ in poly) - min(x for poly in glyphs[text] for x, _ in poly)
+                 for _, text in row}
+        self.connector_scale = LABEL_SCALE
+        ordered = sorted(row)
+        for (xa, a), (xb, b) in zip(ordered, ordered[1:]):
+            fit = (xb - xa - LABEL_GAP) / ((width[a] + width[b]) / 2)
+            self.connector_scale = min(self.connector_scale, math.floor(fit * 20 + 1e-9) / 20)
+        for x, text in row:
+            place(text, x, 0.0, self.connector_scale, top=iy0 + LABEL_INSET)
         side = self.side("switches")
         holes = {ref: data for ref, _, data in self.holes["switches"]}
         for ref, _, texts in SWITCHES:
@@ -558,6 +582,8 @@ class Case:
                 u, z, dia = data
                 x, y = d(u, z)
                 ok = any(math.dist((x, y), (hx, hy)) + dia / 2 + air <= hd / 2 + 1e-9 for hx, hy, hd in panel.holes)
+                part = circle_pts(x, y, dia / 2 / math.cos(math.pi / 96), 96)  # just outside the circle
+                ok = ok or any(all(inside(p, hole) for p in part) and edges_dist(part, hole) >= air - 1e-9 for hole in panel.loops[1:])
             else:
                 u0, z0, u1, z1 = data
                 (x0, y0), (x1, y1) = d(u0, z1), d(u1, z0)
@@ -1096,6 +1122,9 @@ def main():
         else:
             what = ", ".join(n for n, _, _ in case.holes[piece.name.removeprefix("side_")]) or "no holes"
         print(f"  {piece.name:16} {px1 - px0:5.1f} x {py1 - py0:4.1f} mm: {what}")
+    if case.connector_scale < LABEL_SCALE:
+        print(f"the connector labels are at {case.connector_scale:g} times their silkscreen size, not {LABEL_SCALE:g}: "
+              "the sockets are too close for larger ones")
     print(f"sheet: {w:.0f} x {h:.0f} mm, {len(pieces)} pieces; at least {thinnest:.1f} mm of acrylic next to every hole and slot")
     print("wrote " + ", ".join(written))
     return 0

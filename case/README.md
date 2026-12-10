@@ -15,7 +15,8 @@ the board, so a board change only needs a rerun.
 The labels engraved on the top plate are in `labels.json`: their outlines in Geist Bold, taken
 from the board's silkscreen before the labels moved to the case. The script places them:
 
-- the MIDI and USB labels just inside the connector side, over their sockets;
+- the MIDI and USB labels just inside the connector side, over their sockets. They shrink if two
+  sockets are too close for their labels to stay 1 mm apart;
 - the switch labels just inside the switch side, beside their holes: RESET and BOOT centred on
   theirs, and ON/OFF and SLV/MST at the two ends of each slide's hole.
 
@@ -67,7 +68,7 @@ z is the height above the bottom plate.
 | 6 mm standoffs | 0 to 6 |
 | Bottom plate | -3 to 0 |
 
-- **Outside:** 129.5 × 82.6 × 38.6 mm, plus feet.
+- **Outside:** 127.7 × 82.6 × 38.6 mm, plus feet.
 - **The side panels** are 32.3 mm tall, 0.3 mm short of the gap, so the standoffs set the
   height.
 - **The MIDI sockets** are 19.5 mm tall, which leaves 5.5 mm under the top plate.
@@ -80,18 +81,24 @@ z is the height above the bottom plate.
 
 | Side | Hole | Size | Air round the part |
 |---|---|---|---|
-| Connector side | MIDI IN 1, MIDI IN 2, MIDI OUT, MIDI THRU | Ø20 | 2 mm round a plug's moulded body (about Ø16 on the ESI MIDIMATE eX) |
+| Connector side | One slot for MIDI IN 1, MIDI IN 2, MIDI OUT and MIDI THRU | 18 mm tall, round ends | 1 mm above and below a plug's moulded body (about Ø16 on the ESI MIDIMATE eX) |
 | Connector side | USB-C | 13.5 × 8 mm | 0.6 mm across and 0.75 mm up and down, round the largest plug body the USB-C spec recommends (12.35 × 6.5 mm) |
 | Switch side | ON/OFF and MST/SLV | 6 × 4 mm | 1 mm round the actuator and its travel |
 | Switch side | RESET and BOOT | 9.1 × 9 mm | 1 mm round the button's case, which reaches into the panel |
 
-- **The MIDI holes let the plug's moulded body through,** not only its metal sleeve. On the ESI
-  MIDIMATE eX, only about 8 mm of metal sticks out of the body: a plug stopped by the panel would
-  go only 4.5 mm into its socket, and hold loosely.
-  - That's why the top plate sits on 25 mm standoffs: with 20 mm ones, the acrylic over a Ø20
-    hole would be 1.2 mm, and the script wants at least 2.
-  - The script checks the hole leaves at least 0.5 mm round a Ø16 body (`DIN_PLUG`). If your
-    cables' bodies are wider than 19 mm, raise `DIN_PLUG` and `DIN_HOLE`.
+- **The MIDI slot lets the plugs' moulded bodies through,** not only their metal sleeves. On the
+  ESI MIDIMATE eX, only about 8 mm of metal sticks out of the body: a plug stopped by the panel
+  would go only 4.5 mm into its socket, and hold loosely.
+  - That's why the top plate sits on 25 mm standoffs: with 20 mm ones, the acrylic over the
+    slot would be 0.7 mm, and the script wants at least 2.
+  - The script checks the slot leaves at least 0.5 mm round each Ø16 body (`DIN_PLUG`). If your
+    cables' bodies are taller than 17 mm, raise `DIN_PLUG` and `DIN_HOLE`: a slot taller than
+    19 mm shows a gap above the sockets.
+- **One slot, not 4 holes:** the sockets clip into each other, about 19.5 mm apart, which leaves
+  no room for acrylic between the plugs. Two plugs fit side by side only if their bodies are
+  narrower than that.
+- **The slot's top edge sits 0.5 mm under the sockets' top,** so no gap shows above them, even
+  with the sockets' and the cut's tolerances.
 - The air is set by `CLEARANCE` (the plugs, and the gap between the board and the sides),
   `DIN_HOLE`, `SWITCH_CLEARANCE` and `USB_HOLE`.
 
@@ -113,7 +120,7 @@ z is the height above the bottom plate.
 
 | File | What |
 |---|---|
-| `out/sheet.svg`, `out/sheet.dxf` | All 6 pieces on one 271 × 175 mm sheet of 3 mm clear cast acrylic |
+| `out/sheet.svg`, `out/sheet.dxf` | All 6 pieces on one 267 × 175 mm sheet of 3 mm clear cast acrylic |
 | `out/top.svg`, `out/bottom.svg`, `out/side_*.svg` | One piece each; the sides as you face them from outside |
 | `out/print_check.svg` | The two plates and the two sides with holes at 1:1 on A4, with the board |
 | `out/preview.svg` | The views above |
