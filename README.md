@@ -24,9 +24,11 @@ the microcontroller side of the [MSeq](https://github.com/MF-Room/mseq) MIDI seq
 * [mseq](https://github.com/MF-Room/mseq) — lightweight MIDI sequencer framework written in Rust
 
 ## License
-Copyright © 2026 MF Room.
 
-This hardware design is licensed under the CERN Open Hardware Licence Version 2 – Strongly Reciprocal
-(SPDX-License-Identifier: `CERN-OHL-S-2.0`). See [LICENSE](LICENSE) for the full text.
+Licensed under the CERN Open Hardware Licence Version 2 – Strongly Reciprocal (`CERN-OHL-S-2.0`).
+See [LICENSE](LICENSE).
+
+Unless you explicitly state otherwise, any contribution intentionally submitted for inclusion in
+mseq_pcb by you shall be licensed as CERN-OHL-S-2.0, without any additional terms or conditions.
 
 Source location: https://github.com/MF-Room/mseq_pcb
