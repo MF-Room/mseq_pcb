@@ -19,12 +19,16 @@ the microcontroller side of the [MSeq](https://github.com/MF-Room/mseq) MIDI seq
 ## Related repositories
 * [mseq_pcb_tb](https://github.com/MF-Room/mseq_pcb_tb) — test bench for the MSeq PCB
 * [mseq_rt](https://github.com/MF-Room/mseq_rt) — runs an MSeq app on this board, or on the desktop
+* [mseq_link](https://github.com/MF-Room/mseq_link) — programs this board through its USB-C port, with no debug probe: its app, and the data it keeps on the NOR flash
+* [mseq_drivers](https://github.com/MF-Room/mseq_drivers) — drivers for this board's OLED and NOR flash
 * [mseq](https://github.com/MF-Room/mseq) — lightweight MIDI sequencer framework written in Rust
 
 ## License
-Copyright © 2026 MF Room.
 
-This hardware design is licensed under the CERN Open Hardware Licence Version 2 – Strongly Reciprocal
-(SPDX-License-Identifier: `CERN-OHL-S-2.0`). See [LICENSE](LICENSE) for the full text.
+Licensed under the CERN Open Hardware Licence Version 2 – Strongly Reciprocal (`CERN-OHL-S-2.0`).
+See [LICENSE](LICENSE).
+
+Unless you explicitly state otherwise, any contribution intentionally submitted for inclusion in
+mseq_pcb by you shall be licensed as CERN-OHL-S-2.0, without any additional terms or conditions.
 
 Source location: https://github.com/MF-Room/mseq_pcb
