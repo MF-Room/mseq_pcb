@@ -15,6 +15,7 @@ Standard library only.
 import json
 import math
 import os
+import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -110,8 +111,14 @@ LABEL_SCALE = 2.0
 SWITCH_LABEL_SCALE = 1.25  # ON/OFF, RESET, MST/SLV, BOOT, just inside the switch side
 LABEL_INSET = 1.5  # from the panels' inner faces
 LABEL_GAP = 1.0  # at least this much between two labels
-NAME_SCALE = 1.4  # "MSeq"
-NAME_POS = (132.0, 104.0)
+NAME_SCALE = 1.2  # "MSeq"
+# The MF Room logo: beside "MSeq" at the bottom of the top plate, between the screen and the corner
+# screw, and centred on one side panel.
+LOGO = os.path.join(HERE, "..", "res", "mfroom_logo_square.svg")
+LOGO_HEIGHT = 10.0  # on the top plate, with "MSeq" centred on its right
+LOGO_GAP = 2.0  # between the logo and "MSeq"
+SIDE_LOGO = "long"  # the side opposite the connectors: centred along it, and over the board
+SIDE_LOGO_HEIGHT = 16.0
 
 WRL_UNIT = 2.54  # KiCad reads .wrl models in tenths of an inch, like the ones in its own library
 OUT_3D = os.path.join(OUT, "3d")
@@ -293,6 +300,88 @@ def circle_pts(cx, cy, r, steps=64):
     return [(cx + r * math.cos(2 * math.pi * k / steps), cy + r * math.sin(2 * math.pi * k / steps)) for k in range(steps)]
 
 
+def svg_path_loops(d, steps=10):
+    """The closed loops of an SVG path (M, L, H, V, C, S and Z, absolute or relative), each curve
+    cut into `steps` straight segments."""
+    tokens = re.findall(r"[MmLlHhVvCcSsZz]|[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?", d)
+    loops, loop, i = [], [], 0
+    x = y = 0.0
+    start, ctrl, cmd = (0.0, 0.0), None, None
+
+    def num():
+        nonlocal i
+        i += 1
+        return float(tokens[i - 1])
+
+    def close():
+        if len(loop) > 1 and math.dist(loop[0], loop[-1]) < 1e-9:
+            loop.pop()
+        if len(loop) > 2:
+            loops.append(loop[:])
+        loop.clear()
+
+    while i < len(tokens):
+        if tokens[i].isalpha():
+            cmd = tokens[i]
+            i += 1
+            if cmd in "Zz":
+                close()
+                x, y = start
+                ctrl = None
+                continue
+        ox, oy = (x, y) if cmd.islower() else (0.0, 0.0)
+        c = cmd.upper()
+        if c == "M":
+            close()
+            x, y = ox + num(), oy + num()
+            start = (x, y)
+            loop.append(start)
+            cmd = "l" if cmd == "m" else "L"  # coordinates after a move are lines
+        elif c == "L":
+            x, y = ox + num(), oy + num()
+            loop.append((x, y))
+        elif c == "H":
+            x = ox + num()
+            loop.append((x, y))
+        elif c == "V":
+            y = oy + num()
+            loop.append((x, y))
+        elif c in "CS":
+            if c == "C":
+                c1 = (ox + num(), oy + num())
+            else:  # the previous curve's second control point, mirrored
+                c1 = (2 * x - ctrl[0], 2 * y - ctrl[1]) if ctrl else (x, y)
+            c2 = (ox + num(), oy + num())
+            end = (ox + num(), oy + num())
+            for k in range(1, steps + 1):
+                t = k / steps
+                a, b, cc, e = (1 - t) ** 3, 3 * (1 - t) ** 2 * t, 3 * (1 - t) * t * t, t ** 3
+                loop.append((a * x + b * c1[0] + cc * c2[0] + e * end[0], a * y + b * c1[1] + cc * c2[1] + e * end[1]))
+            x, y = end
+            ctrl = c2
+            continue
+        else:
+            raise ValueError(f"SVG path command {cmd!r} isn't handled")
+        ctrl = None
+    close()
+    return loops
+
+
+def load_logo():
+    """The logo's filled shapes, each a list of loops (even-odd), centred on (0, 0) and 1 tall."""
+    with open(LOGO, encoding="utf-8") as f:
+        shapes = [svg_path_loops(d) for d in re.findall(r'<path\b[^>]*?\sd="([^"]+)"', f.read())]
+    check(shapes, f"{LOGO} has no paths")
+    x0, y0, x1, y1 = bbox([p for shape in shapes for loop in shape for p in loop])
+    cx, cy, h = (x0 + x1) / 2, (y0 + y1) / 2, y1 - y0
+    return [[[((x - cx) / h, (y - cy) / h) for x, y in loop] for loop in shape] for shape in shapes]
+
+
+def logo_at(shapes, cx, cy, size):
+    """Shapes from load_logo, centred on (cx, cy) and `size` tall."""
+    return [[[(cx + x * size, cy + y * size) for x, y in loop] for loop in shape] for shape in shapes]
+
+
 def seg_dist(p, a, b):
     dx, dy = b[0] - a[0], b[1] - a[1]
     t = 0.0 if dx == dy == 0 else max(0.0, min(1.0, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy)))
@@ -335,13 +424,14 @@ def edges_dist(a, b):
 
 
 class Piece:
-    """One laser-cut piece: its outline, the loops cut out of it, round holes, engraved polygons."""
+    """One laser-cut piece: its outline, the loops cut out of it, round holes, engraved shapes."""
 
     def __init__(self, name, loops, holes=(), engrave=()):
         self.name = name
         self.loops = loops  # closed polylines: the outline first, then the holes in it
         self.holes = list(holes)  # (x, y, diameter)
-        self.engrave = list(engrave)  # closed polylines, filled
+        # filled shapes, each a list of closed polylines filled even-odd: the inner ones are holes
+        self.engrave = list(engrave)
 
     def bbox(self):
         return bbox(self.loops[0])
@@ -508,7 +598,8 @@ class Case:
                 u0, z0, u1, z1, r = data
                 (x0, y0), (x1, y1) = d(u0, z1), d(u1, z0)
                 loops.append(rounded_rect(x0, y0, x1, y1, r))
-        return Piece(f"side_{side.name}", loops, circles)
+        engrave = logo_at(load_logo(), *d(L / 2, (BOARD_TOP + H) / 2), SIDE_LOGO_HEIGHT) if side.name == SIDE_LOGO else []
+        return Piece(f"side_{side.name}", loops, circles, engrave)
 
     # --- Engraving ---
 
@@ -525,7 +616,7 @@ class Case:
             out = [[(x + px * scale, y + py * scale) for px, py in poly] for poly in glyphs[text]]
             bx0, by0, bx1, by1 = bbox([p for poly in out for p in poly])
             shift = (0.0 if right is None else right - bx1, 0.0 if top is None else top - by0)
-            placed.append([[(px + shift[0], py + shift[1]) for px, py in poly] for poly in out])
+            placed.append([[[(px + shift[0], py + shift[1]) for px, py in poly]] for poly in out])
 
         # The connector labels, each centred over its socket: as large as LABEL_SCALE, or as the
         # closest two allow.
@@ -548,10 +639,25 @@ class Case:
             ends = [(y0 + y1) / 2] if len(texts) == 1 else [y0, y1]
             for text, y in zip(texts, ends):
                 place(text, 0.0, y, SWITCH_LABEL_SCALE, right=ix1 - LABEL_INSET)
-        place("MSeq", *NAME_POS, NAME_SCALE)
 
-        self.label_boxes = [bbox([p for poly in polys for p in poly]) for polys in placed]
-        return [poly for polys in placed for poly in polys]
+        # The logo and "MSeq" side by side, centred between the screen and the corner screw,
+        # LABEL_INSET from the side opposite the connectors.
+        logo = load_logo()
+        check("MSeq" in glyphs, "labels.json has no outline for 'MSeq'")
+        lb = bbox([p for shape in logo for loop in shape for p in loop])
+        nb = bbox([p for poly in glyphs["MSeq"] for p in poly])
+        lw, nw = LOGO_HEIGHT * (lb[2] - lb[0]), NAME_SCALE * (nb[2] - nb[0])
+        sx, sy = min(self.board.case_holes, key=lambda p: math.dist(p, (ix1, iy1)))
+        left, right = self.screen[2] + LABEL_GAP, sx - SCREW_HOLE - LABEL_GAP
+        width = lw + LOGO_GAP + nw
+        check(width <= right - left, f'the logo and "MSeq" need {width:.1f} mm between the screen and the corner screw, '
+                                     f"which leave {right - left:.1f}")
+        x0, cy = (left + right - width) / 2, iy1 - LABEL_INSET - LOGO_HEIGHT / 2
+        placed.append(logo_at(logo, x0 + lw / 2, cy, LOGO_HEIGHT))
+        place("MSeq", x0 + lw + LOGO_GAP + nw / 2, cy, NAME_SCALE)
+
+        self.label_boxes = [bbox([p for shape in label for loop in shape for p in loop]) for label in placed]
+        return [shape for label in placed for shape in label]
 
     # --- Checks ---
 
@@ -624,6 +730,17 @@ class Case:
                 check(apart(a, box), f"a label runs into {what}: {a}")
             corners = ((a[0], a[1]), (a[2], a[1]), (a[0], a[3]), (a[2], a[3]))
             check(all(inside(p, panels["top"].loops[0]) for p in corners), f"a label runs off the plate: {a}")
+
+        # The logo on its side panel stays LABEL_INSET inside the panel, and clear of its holes.
+        for side in self.sides:
+            panel = panels[f"side_{side.name}"]
+            if not panel.engrave:
+                continue
+            e = bbox([p for shape in panel.engrave for loop in shape for p in loop])
+            (px0, py0), (px1, py1) = self.panel_xy(LABEL_INSET, PANEL_H - LABEL_INSET), self.panel_xy(side.length - LABEL_INSET, LABEL_INSET)
+            check(px0 <= e[0] and e[2] <= px1 and py0 <= e[1] and e[3] <= py1, f"the logo runs off {side.title}: {e}")
+            for hole in panel.cutouts():
+                check(apart(e, bbox(hole), LABEL_GAP), f"the logo on {side.title} runs into a hole")
         return thinnest
 
 
@@ -640,8 +757,9 @@ def path_d(loop, dx=0.0, dy=0.0):
 
 def piece_svg(piece, dx, dy, stroke=0.01):
     out = []
-    for loop in piece.engrave:
-        out.append(f'<path d="{path_d(loop, dx, dy)}" fill="{ENGRAVE}" stroke="none"/>')
+    for shape in piece.engrave:
+        d = " ".join(path_d(loop, dx, dy) for loop in shape)
+        out.append(f'<path d="{d}" fill="{ENGRAVE}" fill-rule="evenodd" stroke="none"/>')
     for loop in piece.loops:
         out.append(f'<path d="{path_d(loop, dx, dy)}" fill="none" stroke="{CUT}" stroke-width="{fmt(stroke)}"/>')
     for x, y, d in piece.holes:
@@ -698,8 +816,9 @@ def write_dxf(path, placed, height):
             poly("CUT", loop, dx, dy)
         for x, y, d in piece.holes:
             lines.extend(["0", "CIRCLE", "8", "CUT", "10", fmt(x + dx), "20", fmt(height - (y + dy)), "30", "0.0", "40", fmt(d / 2)])
-        for loop in piece.engrave:
-            poly("ENGRAVE", loop, dx, dy)
+        for shape in piece.engrave:
+            for loop in shape:
+                poly("ENGRAVE", loop, dx, dy)
     lines.extend(["0", "ENDSEC", "0", "EOF"])
     with open(path, "w", newline="\r\n") as f:
         f.write("\n".join(lines) + "\n")
@@ -802,8 +921,10 @@ def side_view(case, pieces, side, ox, oy, s, label_size):
 
     panel = next(p for p in pieces if p.name == f"side_{side.name}")
     d = " ".join(path_d(loop) for loop in panel.loops + [circle_pts(x, y, dia / 2) for x, y, dia in panel.holes])
+    engraving = "".join(f'<path d="{" ".join(path_d(loop) for loop in shape)}" fill="{ENGRAVE}" fill-rule="evenodd"/>'
+                        for shape in panel.engrave)
     out.append(f'<g transform="translate({fmt(ox + m * s)},{fmt(oy + PANEL_SLACK * s)}) scale({fmt(s)})">'
-               f'<path d="{d}" fill="#bde" fill-opacity="0.55" fill-rule="evenodd" stroke="#357" stroke-width="0.25"/></g>')
+               f'<path d="{d}" fill="#bde" fill-opacity="0.55" fill-rule="evenodd" stroke="#357" stroke-width="0.25"/>{engraving}</g>')
     return out, abs(pu[1] - pu[0]) * s, (INSIDE + 2 * SHEET) * s + 2.2 * label_size
 
 
@@ -831,14 +952,15 @@ def print_check(case, pieces):
 
 
 def preview(case, pieces):
-    """The connector and switch sides as you face them, with the parts behind, and the top plate
-    over the board."""
+    """The connector side, the switch side and the side opposite the connectors as you face them,
+    with the parts behind, and the top plate over the board."""
     px0, py0, px1, py1 = case.plate_box
     s = 3.0  # drawing scale
     pad = 30
     body = ['<rect width="100%" height="100%" fill="#fff"/>']
     y = pad + 10
-    for name, title in (("connectors", "The connector side, as you face it"), ("switches", "The switch side, as you face it")):
+    for name, title in (("connectors", "The connector side, as you face it"), ("switches", "The switch side, as you face it"),
+                        ("long", "The side opposite the connectors, as you face it")):
         body.append(text_svg(pad, y - 12, title, 6))
         lines, _, vh = side_view(case, pieces, case.side(name), pad, y, s, 4.0)
         body += lines
@@ -997,13 +1119,18 @@ def case_models(case, pieces):
     body, top, top_engraving = Mesh(ACRYLIC), Mesh(ACRYLIC), Mesh(FROSTED)
     solid(body, region(panels["bottom"]), -SHEET, 0.0)
     solid(top, region(panels["top"]), INSIDE, INSIDE + SHEET)
-    for poly in panels["top"].engrave:
-        solid(top_engraving, [poly], INSIDE + SHEET - 0.2, INSIDE + SHEET + 0.02)
+    for shape in panels["top"].engrave:
+        solid(top_engraving, shape, INSIDE + SHEET - 0.2, INSIDE + SHEET + 0.02)
+    side_engraving = Mesh(FROSTED)
     for side in case.sides:
         def panel_3d(u, y, t, side=side):  # u along, y down the panel's drawing, t across
             along, z = side.along(u), PANEL_H + SHEET - y
             return k(along, t, z) if side.axis == 0 else k(t, along, z)
-        body.prism(region(panels[f"side_{side.name}"]), panel_3d, *side.plane)
+        panel = panels[f"side_{side.name}"]
+        body.prism(region(panel), panel_3d, *side.plane)
+        outer = max(side.plane) if side.outward > 0 else min(side.plane)
+        for shape in panel.engrave:  # on the outer face
+            side_engraving.prism(shape, panel_3d, *sorted((outer - 0.2 * side.outward, outer + 0.02 * side.outward)))
 
     standoffs, screws = Mesh(BRASS), Mesh(STEEL)
     top_screws = Mesh(STEEL)
@@ -1046,7 +1173,7 @@ def case_models(case, pieces):
     box(dark, sx - w, sy - h2, sx + w, sy + h2, z + SCREEN_PCB_T, z + SCREEN_PCB_T + SCREEN_GLASS_T)
 
     return {
-        "case_body.wrl": [body, standoffs, screws],
+        "case_body.wrl": [body, side_engraving, standoffs, screws],
         "case_top.wrl": [top, top_engraving, top_screws],
         "stand_ins.wrl": [dark, light, pcb],
     }, (cx, cy)
@@ -1118,9 +1245,10 @@ def main():
     for piece in pieces:
         px0, py0, px1, py1 = piece.bbox()
         if piece.name in ("top", "bottom"):
-            what = f"{len(piece.holes)} screw holes, {len(piece.loops) - 1} slots" + (", engraved labels" if piece.engrave else "")
+            what = f"{len(piece.holes)} screw holes, {len(piece.loops) - 1} slots" + (", engraved labels and logo" if piece.engrave else "")
         else:
             what = ", ".join(n for n, _, _ in case.holes[piece.name.removeprefix("side_")]) or "no holes"
+            what += ", the logo engraved" if piece.engrave else ""
         print(f"  {piece.name:16} {px1 - px0:5.1f} x {py1 - py0:4.1f} mm: {what}")
     if case.connector_scale < LABEL_SCALE:
         print(f"the connector labels are at {case.connector_scale:g} times their silkscreen size, not {LABEL_SCALE:g}: "

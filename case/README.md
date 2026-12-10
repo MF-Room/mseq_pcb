@@ -5,9 +5,12 @@ A laser-cut box for the MSeq board, all from 3 mm acrylic:
 - a bottom plate and a clear top plate with engraved labels, held apart by the board's standoffs;
 - 4 side panels, whose tabs sit in slots in the two plates.
 
+The MF Room logo is engraved on the top plate beside "MSeq", and on the side opposite the
+connectors.
+
 The screen shows through the top plate.
 
-![The connector and switch sides as you face them, and the top plate over the board](out/preview.svg)
+![The connector side, the switch side and the side opposite the connectors as you face them, and the top plate over the board](out/preview.svg)
 
 `mseq_case.py` draws it from `../mseq.kicad_pcb`: the outline, the holes and the parts come from
 the board, so a board change only needs a rerun.
@@ -18,7 +21,12 @@ from the board's silkscreen before the labels moved to the case. The script plac
 - the MIDI and USB labels just inside the connector side, over their sockets. They shrink if two
   sockets are too close for their labels to stay 1 mm apart;
 - the switch labels just inside the switch side, beside their holes: RESET and BOOT centred on
-  theirs, and ON/OFF and SLV/MST at the two ends of each slide's hole.
+  theirs, and ON/OFF and SLV/MST at the two ends of each slide's hole;
+- the logo and "MSeq" side by side at the bottom, centred between the screen and the corner
+  screw.
+
+The logo comes from `../res/mfroom_logo_square.svg`. On the side opposite the connectors, it is
+centred along the panel and over the board.
 
 It also checks the result:
 
@@ -27,7 +35,8 @@ It also checks the result:
   and buttons;
 - a slot for every tab;
 - the standoffs clear of the sides, and the parts under the top plate;
-- labels at least 1 mm apart, and clear of the slots, the screws and the screen.
+- labels at least 1 mm apart, and clear of the slots, the screws and the screen;
+- the logo on its side panel at least 1.5 mm inside the panel's edges.
 
 ```sh
 python3 case/mseq_case.py  # Python 3, no packages: writes case/out/
@@ -45,7 +54,7 @@ draws the plates' outline on F.Fab, so you can click it there.
 
 | Model | What |
 |---|---|
-| `case_body.wrl` | The bottom plate, the 4 sides, the standoffs, and the screws under the bottom plate |
+| `case_body.wrl` | The bottom plate, the 4 sides with the logo, the standoffs, and the screws under the bottom plate |
 | `case_top.wrl` | The top plate, its engraving and its screws. To look inside, untick it in CASE1's properties, on the 3D Models tab. |
 | `stand_ins.wrl` | Plain blocks for the parts the board has no 3D model for: the 4 MIDI sockets, RESET and BOOT, and the screen module on its 10 mm standoffs |
 
@@ -126,11 +135,13 @@ z is the height above the bottom plate.
 | `out/preview.svg` | The views above |
 | `out/3d/` | The board in its case, for KiCad's 3D viewer: see [3D view](#3d-view). Not in git. |
 
-- **Colours:** in the SVGs, red hairlines are cuts and black fills are engraving (the top
-  plate's labels, on its top face). If your cutter uses other colours, change `CUT` and
-  `ENGRAVE` in the script.
+- **Colours:** in the SVGs, red hairlines are cuts and black fills are engraving. If your cutter
+  uses other colours, change `CUT` and `ENGRAVE` in the script.
+- **Engraving faces:** the top plate's labels and logo go on its top face. The logo on the side
+  opposite the connectors goes on its outer face. Each piece is drawn with that face up.
 - **The DXF** is R12 in millimetres. The cuts are on the `CUT` layer, and the outlines of the
-  engraving are on the `ENGRAVE` layer, to fill in the laser software.
+  engraving are on the `ENGRAVE` layer, to fill in the laser software. Fill them even-odd: an
+  outline inside another is a hole, like the logo's ring or the inside of an O.
 - **Sheet thickness:** set `SHEET` to your sheet's measured thickness, then rerun. The slots
   follow it, 0.1 mm wider than the sheet.
 - **Kerf:** holes and slots are drawn at their nominal size (3.4 mm for M3); allowing for the
