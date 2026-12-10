@@ -78,11 +78,11 @@
       ],
       "drc_exclusions": [
         [
-          "text_thickness|144850000|73350000|618ae86b-04f3-4b7e-b919-361385c25a54|00000000-0000-0000-0000-000000000000",
+          "text_thickness|148100000|73550000|618ae86b-04f3-4b7e-b919-361385c25a54|00000000-0000-0000-0000-000000000000",
           "Geist variable-font glyph defect in F, not a genuinely thin stroke"
         ],
         [
-          "text_thickness|144900000|94350000|a771df3e-b877-42df-976d-1ad04f4fda35|00000000-0000-0000-0000-000000000000",
+          "text_thickness|148150000|89000000|a771df3e-b877-42df-976d-1ad04f4fda35|00000000-0000-0000-0000-000000000000",
           "Geist variable-font glyph defect in L, not a genuinely thin stroke"
         ]
       ],
@@ -187,6 +187,7 @@
         {
           "td_allow_use_two_tracks": true,
           "td_curve_segcount": 0,
+          "td_enabled": false,
           "td_height_ratio": 1.0,
           "td_length_ratio": 0.5,
           "td_maxheight": 2.0,
@@ -198,6 +199,7 @@
         {
           "td_allow_use_two_tracks": true,
           "td_curve_segcount": 0,
+          "td_enabled": false,
           "td_height_ratio": 1.0,
           "td_length_ratio": 0.5,
           "td_maxheight": 2.0,
@@ -209,6 +211,7 @@
         {
           "td_allow_use_two_tracks": true,
           "td_curve_segcount": 0,
+          "td_enabled": false,
           "td_height_ratio": 1.0,
           "td_length_ratio": 0.5,
           "td_maxheight": 2.0,
@@ -575,8 +578,8 @@
     "meta": {
       "version": 5
     },
-    "net_colors": null,
-    "netclass_assignments": null,
+    "net_colors": {},
+    "netclass_assignments": {},
     "netclass_patterns": [
       {
         "netclass": "Power",
@@ -790,7 +793,7 @@
         "uuid": "4f5593bf-962d-4fa9-909b-449bd6b94d0f"
       }
     ],
-    "used_designators": "U3,U9,R26",
+    "used_designators": "R26,U3,U9",
     "variants": []
   },
   "sheets": [
