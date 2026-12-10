@@ -4,7 +4,7 @@
 	(generator_version "10.0")
 	(layer "F.Cu")
 	(property "Reference" "REF**"
-		(at -6 -12 0)
+		(at 0 0 90)
 		(layer "F.SilkS")
 		(uuid "d660eb23-65b1-4b8d-976f-c7315b6aae6f")
 		(effects
@@ -52,18 +52,8 @@
 	(attr through_hole)
 	(duplicate_pad_numbers_are_jumpers no)
 	(fp_line
-		(start -7.49 -10.5)
-		(end 12 -10.5)
-		(stroke
-			(width 0.127)
-			(type solid)
-		)
-		(layer "F.SilkS")
-		(uuid "005da11f-def8-4851-8f9e-aaf8b61110c0")
-	)
-	(fp_line
-		(start -7.49 10.5)
-		(end -7.49 -10.5)
+		(start -7.49 9.4)
+		(end -7.49 -9.4)
 		(stroke
 			(width 0.127)
 			(type solid)
@@ -72,8 +62,8 @@
 		(uuid "1a24bd07-1508-44c2-8e9f-681cab4e4b25")
 	)
 	(fp_line
-		(start 12 -10.5)
-		(end 12 10.5)
+		(start 12 -9.4)
+		(end 12 9.4)
 		(stroke
 			(width 0.127)
 			(type solid)
@@ -82,18 +72,8 @@
 		(uuid "fe2859e3-3575-46f7-b591-843fc5473c11")
 	)
 	(fp_line
-		(start 12 10.5)
-		(end -7.49 10.5)
-		(stroke
-			(width 0.127)
-			(type solid)
-		)
-		(layer "F.SilkS")
-		(uuid "3a0abed6-6315-4882-9923-5b09a005422e")
-	)
-	(fp_line
-		(start -8 -11)
-		(end 12.5 -11)
+		(start -8 -9.6)
+		(end 12.5 -9.6)
 		(stroke
 			(width 0.05)
 			(type solid)
@@ -102,8 +82,8 @@
 		(uuid "d125f7e0-22b5-4c59-8744-0641fe3461d9")
 	)
 	(fp_line
-		(start -8 11)
-		(end -8 -11)
+		(start -8 9.6)
+		(end -8 -9.6)
 		(stroke
 			(width 0.05)
 			(type solid)
@@ -112,8 +92,8 @@
 		(uuid "1a0ac178-38b4-4a11-8b17-fc80be03ea11")
 	)
 	(fp_line
-		(start 12.5 -11)
-		(end 12.5 11)
+		(start 12.5 -9.6)
+		(end 12.5 9.6)
 		(stroke
 			(width 0.05)
 			(type solid)
@@ -122,8 +102,8 @@
 		(uuid "4aabd0e0-d743-4023-a2bc-c84fa08e50c4")
 	)
 	(fp_line
-		(start 12.5 11)
-		(end -8 11)
+		(start 12.5 9.6)
+		(end -8 9.6)
 		(stroke
 			(width 0.05)
 			(type solid)
