@@ -5,8 +5,9 @@ A laser-cut box for the MSeq board, all from 3 mm acrylic:
 - a bottom plate and a clear top plate with engraved labels, held apart by the board's standoffs;
 - 4 side panels, whose tabs sit in slots in the two plates.
 
-The MF Room logo is engraved on the top plate beside "MSeq", and on the side opposite the
-connectors.
+The top plate is engraved with the name of every connector and switch, "MSeq" and the MF Room
+logo. The connector and switch sides carry the same names under their holes, and the side
+opposite the connectors the logo.
 
 The screen shows through the top plate.
 
@@ -15,15 +16,21 @@ The screen shows through the top plate.
 `mseq_case.py` draws it from `../mseq.kicad_pcb`: the outline, the holes and the parts come from
 the board, so a board change only needs a rerun.
 
-The labels engraved on the top plate are in `labels.json`: their outlines in Geist Bold, taken
-from the board's silkscreen before the labels moved to the case. The script places them:
+The labels' outlines are in `labels.json`, in Geist Bold, taken from the board's silkscreen
+before the labels moved to the case. On the top plate, the script places:
 
 - the MIDI and USB labels just inside the connector side, over their sockets. They shrink if two
   sockets are too close for their labels to stay 1 mm apart;
 - the switch labels just inside the switch side, beside their holes: RESET and BOOT centred on
   theirs, and ON/OFF and SLV/MST at the two ends of each slide's hole;
-- the logo and "MSeq" side by side at the bottom, centred between the screen and the corner
-  screw.
+- the logo in the corner between the screen and the side opposite the switches, over that
+  corner's screw;
+- "MSeq" over the logo, their left edges in line, halfway between the connector labels and the
+  screen.
+
+On the connector and switch sides, the same labels sit in one row under the holes, each under
+its socket or switch, and a slide's two at the ends of its hole. They are as large as on the top
+plate when there's room: the row has to fit under the lowest hole, with neighbours 1 mm apart.
 
 The logo comes from `../res/mfroom_logo_square.svg`. On the side opposite the connectors, it is
 centred along the panel and over the board.
@@ -35,8 +42,10 @@ It also checks the result:
   and buttons;
 - a slot for every tab;
 - the standoffs clear of the sides, and the parts under the top plate;
-- labels at least 1 mm apart, and clear of the slots, the screws and the screen;
-- the logo on its side panel at least 1.5 mm inside the panel's edges.
+- on the top plate, labels at least 1 mm apart, and clear of the slots, the screws and the
+  screen;
+- on the side panels, the engraving at least 1.5 mm inside the edges, and 1 mm clear of the
+  holes and of each other.
 
 ```sh
 python3 case/mseq_case.py  # Python 3, no packages: writes case/out/
@@ -54,7 +63,7 @@ draws the plates' outline on F.Fab, so you can click it there.
 
 | Model | What |
 |---|---|
-| `case_body.wrl` | The bottom plate, the 4 sides with the logo, the standoffs, and the screws under the bottom plate |
+| `case_body.wrl` | The bottom plate, the 4 sides with their engraving, the standoffs, and the screws under the bottom plate |
 | `case_top.wrl` | The top plate, its engraving and its screws. To look inside, untick it in CASE1's properties, on the 3D Models tab. |
 | `stand_ins.wrl` | Plain blocks for the parts the board has no 3D model for: the 4 MIDI sockets, RESET and BOOT, and the screen module on its 10 mm standoffs |
 
@@ -64,6 +73,21 @@ draws the plates' outline on F.Fab, so you can click it there.
 - **After a board change,** rerun the script, then reopen the copy.
 - **The copy is only for looking:** make changes in `../mseq.kicad_pcb`. The script overwrites the
   copy, and git ignores `out/3d/`.
+
+**To export it as one file,** with the copy's board open in KiCad, use File > Export:
+
+| Format | For | How |
+|---|---|---|
+| STEP | CAD tools | Tick "Substitute similarly named models" |
+| GLB | 3D viewers | The same |
+| VRML | Viewers that read it | Nothing to set |
+
+- **Why the option:** KiCad's STEP and GLB exports only take STEP models. So the script also writes
+  each model as a STEP file of the same name (`case_body.step`, `case_top.step`,
+  `stand_ins.step`), and the option has KiCad use them in place of the `.wrl` files. Without it,
+  the case is left out.
+- **In the STEP files,** each piece is its own solid, named: the plates, the 4 sides, each
+  engraved label, the standoffs, the screws and the stand-ins.
 
 ## Heights
 
@@ -133,12 +157,12 @@ z is the height above the bottom plate.
 | `out/top.svg`, `out/bottom.svg`, `out/side_*.svg` | One piece each; the sides as you face them from outside |
 | `out/print_check.svg` | The two plates and the two sides with holes at 1:1 on A4, with the board |
 | `out/preview.svg` | The views above |
-| `out/3d/` | The board in its case, for KiCad's 3D viewer: see [3D view](#3d-view). Not in git. |
+| `out/3d/` | The board in its case, for KiCad's 3D viewer and its 3D exports: see [3D view](#3d-view). Not in git. |
 
 - **Colours:** in the SVGs, red hairlines are cuts and black fills are engraving. If your cutter
   uses other colours, change `CUT` and `ENGRAVE` in the script.
-- **Engraving faces:** the top plate's labels and logo go on its top face. The logo on the side
-  opposite the connectors goes on its outer face. Each piece is drawn with that face up.
+- **Engraving faces:** the top plate's labels and logo go on its top face. On the side panels, the
+  labels and the logo go on the outer face. Each piece is drawn with that face up.
 - **The DXF** is R12 in millimetres. The cuts are on the `CUT` layer, and the outlines of the
   engraving are on the `ENGRAVE` layer, to fill in the laser software. Fill them even-odd: an
   outline inside another is a hole, like the logo's ring or the inside of an O.

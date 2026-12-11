@@ -8,7 +8,8 @@ engraved labels' outlines are in labels.json, and the rest is in the constants b
 source.
 
 Run it from anywhere: `python3 case/mseq_case.py`. It writes case/out/ and fails if a check fails.
-case/out/3d/ is a copy of the project with the case on its board, for KiCad's 3D viewer.
+case/out/3d/ is a copy of the project with the case on its board, for KiCad's 3D viewer, and the
+case's models as STEP too, for KiCad's STEP and GLB exports.
 Standard library only.
 """
 
@@ -109,14 +110,16 @@ SCREW_HEAD = (5.5, 2.0)  # M3 screw head: diameter, height (3D view only)
 # too close for their labels to keep LABEL_GAP (in steps of 0.05)
 LABEL_SCALE = 2.0
 SWITCH_LABEL_SCALE = 1.25  # ON/OFF, RESET, MST/SLV, BOOT, just inside the switch side
-LABEL_INSET = 1.5  # from the panels' inner faces
-LABEL_GAP = 1.0  # at least this much between two labels
-NAME_SCALE = 1.2  # "MSeq"
-# The MF Room logo: beside "MSeq" at the bottom of the top plate, between the screen and the corner
-# screw, and centred on one side panel.
+LABEL_INSET = 1.5  # from the panels' inner faces, and from the side panels' edges
+LABEL_GAP = 1.0  # at least this much between two labels, and between a label and a hole
+NAME_SCALE = 1.4  # "MSeq", over the logo, their left edges in line
+# The same labels on the outside of the connector and switch sides: one row under the holes, each
+# label under its part, as large as on the top plate or as the row allows (in steps of 0.05).
+SIDE_LABELS = {"connectors": LABEL_SCALE, "switches": SWITCH_LABEL_SCALE}
+# The MF Room logo: in the top plate's corner between the screen and the side opposite the switches,
+# over that corner's screw, and centred on one side panel.
 LOGO = os.path.join(HERE, "..", "res", "mfroom_logo_square.svg")
-LOGO_HEIGHT = 10.0  # on the top plate, with "MSeq" centred on its right
-LOGO_GAP = 2.0  # between the logo and "MSeq"
+LOGO_HEIGHT = 10.0  # on the top plate
 SIDE_LOGO = "long"  # the side opposite the connectors: centred along it, and over the board
 SIDE_LOGO_HEIGHT = 16.0
 
@@ -382,6 +385,41 @@ def logo_at(shapes, cx, cy, size):
     return [[[(cx + x * size, cy + y * size) for x, y in loop] for loop in shape] for shape in shapes]
 
 
+def load_glyphs():
+    with open(LABELS, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def label_at(glyphs, text, x, y, scale, top=None, right=None, left=None):
+    """A label's shapes, one per outline in labels.json: centred on (x, y), or with its top,
+    right or left edge there."""
+    check(text in glyphs, f"labels.json has no outline for {text!r}")
+    out = [[(x + px * scale, y + py * scale) for px, py in poly] for poly in glyphs[text]]
+    bx0, by0, bx1, by1 = bbox([p for poly in out for p in poly])
+    dx = right - bx1 if right is not None else left - bx0 if left is not None else 0.0
+    dy = 0.0 if top is None else top - by0
+    return [[[(px + dx, py + dy) for px, py in poly]] for poly in out]
+
+
+def shapes_bbox(shapes):
+    return bbox([p for shape in shapes for loop in shape for p in loop])
+
+
+def fit_scale(glyphs, row, largest):
+    """The largest scale, up to `largest` and in steps of 0.05, at which a row of labels centred at
+    these positions keeps LABEL_GAP between neighbours. row: [(position, text)]."""
+    width = {}
+    for _, text in row:
+        check(text in glyphs, f"labels.json has no outline for {text!r}")
+        xs = [x for poly in glyphs[text] for x, _ in poly]
+        width[text] = max(xs) - min(xs)
+    scale = largest
+    ordered = sorted(row)
+    for (a, ta), (b, tb) in zip(ordered, ordered[1:]):
+        scale = min(scale, (b - a - LABEL_GAP) / ((width[ta] + width[tb]) / 2))
+    return math.floor(scale * 20 + 1e-9) / 20
+
+
 def seg_dist(p, a, b):
     dx, dy = b[0] - a[0], b[1] - a[1]
     t = 0.0 if dx == dy == 0 else max(0.0, min(1.0, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy)))
@@ -503,6 +541,7 @@ class Case:
             Side("short", "the side opposite the switches", 1, iy0 + p, 1, (wx0, ix0), ix0, -1, iy1 - iy0 - 2 * p),
         ]
         self.make_holes()
+        self.panel_boxes, self.side_scales = {}, {}  # filled by panel(): each engraved item's box, the label sizes
         sx = sum(x for x, _ in board.screen_holes) / 4
         sy = sum(y for _, y in board.screen_holes) / 4
         w, h = SCREEN_PIXELS[0] / 2 + SCREEN_MARGIN, SCREEN_PIXELS[1] / 2 + SCREEN_MARGIN
@@ -515,11 +554,13 @@ class Case:
         """The holes in each panel, as (name, "circle", (u, z, diameter)) or
         (name, "rect", (u0, z0, u1, z1, corner radius)). Also what must show through them, for the
         checks: self.access, as (name, side, "circle", (u, z, diameter), air) or
-        (name, side, "rect", (u0, z0, u1, z1), air)."""
+        (name, side, "rect", (u0, z0, u1, z1), air). And where each side's labels go: self.spots, as
+        [(u, text)]."""
         fps = self.board.footprints
         c = CLEARANCE
         self.holes = {s.name: [] for s in self.sides}
         self.access = []
+        self.spots = {s.name: [] for s in self.sides}
         conn = self.side("connectors")
         z, us = BOARD_TOP + DIN_CENTRE, []
         for ref, label in DINS:
@@ -527,10 +568,12 @@ class Case:
             u = conn.u((fp.courtyard[0] + fp.courtyard[2]) / 2)
             us.append(u)
             self.access.append((f"{label} plug", conn, "circle", (u, z, DIN_PLUG), c))
+            self.spots["connectors"].append((u, label))
         r = DIN_HOLE / 2
         self.holes["connectors"].append(("MIDI slot", "rect", (min(us) - r, z - r, max(us) + r, z + r, r)))
         usb = fps["USB1"]
         uc, zc = conn.u((usb.courtyard[0] + usb.courtyard[2]) / 2), BOARD_TOP + USB_HEIGHT / 2
+        self.spots["connectors"].append((uc, "USB"))
         w, h = USB_HOLE
         self.holes["connectors"].append(("USB-C", "rect", (uc - w / 2, zc - h / 2, uc + w / 2, zc + h / 2, USB_RADIUS)))
         w, h = USB_PLUG
@@ -554,12 +597,22 @@ class Case:
                 self.holes[side.name].append((ref, "rect", (u0 - a, z0 - a, u1 + a, z1 + a, HOLE_RADIUS)))
                 self.access.append((ref, side, "rect", (u0, z0, u1, z1), a))
 
+        # A switch's label is centred on its hole; a slide's two sit at the ends of its hole, the
+        # first at the end nearer the connector side.
+        side = self.side("switches")
+        holes = {ref: data for ref, _, data in self.holes["switches"]}
+        for ref, _, texts in SWITCHES:
+            check(ref in holes, f"{ref} has no hole in {side.title}")
+            u0, u1 = holes[ref][0], holes[ref][2]
+            ends = [(u0 + u1) / 2] if len(texts) == 1 else sorted((u0, u1), key=side.along)
+            self.spots["switches"] += list(zip(ends, texts))
+
     # --- The pieces ---
 
     def pieces(self):
-        top_labels = self.labels()
-        pieces = [self.plate("top", top_labels), self.plate("bottom")]
-        pieces += [self.panel(s) for s in self.sides]
+        glyphs = load_glyphs()
+        pieces = [self.plate("top", self.labels(glyphs)), self.plate("bottom")]
+        pieces += [self.panel(s, glyphs) for s in self.sides]
         return pieces
 
     def plate(self, edge, labels=()):
@@ -579,8 +632,8 @@ class Case:
         """A side panel's drawing coordinates: u across, z up, its top tabs at y = 0."""
         return (u, PANEL_H + SHEET - z)
 
-    def panel(self, side):
-        """A side panel as you face it from outside, with its tabs and holes."""
+    def panel(self, side, glyphs):
+        """A side panel as you face it from outside, with its tabs, holes and engraving."""
         d, L, H, S = self.panel_xy, side.length, PANEL_H, SHEET
         outline = [d(0, 0)]
         for u0, u1 in side.tabs("bottom"):
@@ -598,65 +651,60 @@ class Case:
                 u0, z0, u1, z1, r = data
                 (x0, y0), (x1, y1) = d(u0, z1), d(u1, z0)
                 loops.append(rounded_rect(x0, y0, x1, y1, r))
-        engrave = logo_at(load_logo(), *d(L / 2, (BOARD_TOP + H) / 2), SIDE_LOGO_HEIGHT) if side.name == SIDE_LOGO else []
-        return Piece(f"side_{side.name}", loops, circles, engrave)
+        engraving = self.side_labels(side, glyphs)
+        if side.name == SIDE_LOGO:
+            engraving.append(logo_at(load_logo(), *d(L / 2, (BOARD_TOP + H) / 2), SIDE_LOGO_HEIGHT))
+        self.panel_boxes[side.name] = [shapes_bbox(item) for item in engraving]
+        return Piece(f"side_{side.name}", loops, circles, [shape for item in engraving for shape in item])
 
     # --- Engraving ---
 
-    def labels(self):
-        with open(LABELS, encoding="utf-8") as f:
-            glyphs = json.load(f)
+    def side_labels(self, side, glyphs):
+        """A side panel's labels, one list of shapes each: one row under its holes, each label
+        under its part, as large as SIDE_LABELS allows or as the row has room for."""
+        row = self.spots[side.name]
+        if not row:
+            return []
+        lowest = min(data[1] if kind == "rect" else data[1] - data[2] / 2 for _, kind, data in self.holes[side.name])
+        height = max(max(y for poly in glyphs[t] for _, y in poly) - min(y for poly in glyphs[t] for _, y in poly) for _, t in row)
+        room = lowest - LABEL_GAP - LABEL_INSET
+        scale = min(fit_scale(glyphs, row, SIDE_LABELS[side.name]), math.floor(room / height * 20 + 1e-9) / 20)
+        self.side_scales[side.name] = scale
+        top = self.panel_xy(0.0, lowest - LABEL_GAP)[1]
+        return [label_at(glyphs, text, u, 0.0, scale, top=top) for u, text in row]
+
+    def labels(self, glyphs):
+        """The top plate's engraving."""
         fps = self.board.footprints
         ix0, iy0, ix1, iy1 = self.inner
         placed = []
 
-        def place(text, x, y, scale, top=None, right=None):
-            """Centre a label on (x, y), or set its top or right edge there."""
-            check(text in glyphs, f"labels.json has no outline for {text!r}")
-            out = [[(x + px * scale, y + py * scale) for px, py in poly] for poly in glyphs[text]]
-            bx0, by0, bx1, by1 = bbox([p for poly in out for p in poly])
-            shift = (0.0 if right is None else right - bx1, 0.0 if top is None else top - by0)
-            placed.append([[[(px + shift[0], py + shift[1]) for px, py in poly]] for poly in out])
-
         # The connector labels, each centred over its socket: as large as LABEL_SCALE, or as the
         # closest two allow.
         row = [(fps[ref].x, text) for ref, text in DINS] + [(fps["USB1"].x, "USB")]
-        for _, text in row:
-            check(text in glyphs, f"labels.json has no outline for {text!r}")
-        width = {text: max(x for poly in glyphs[text] for x, _ in poly) - min(x for poly in glyphs[text] for x, _ in poly)
-                 for _, text in row}
-        self.connector_scale = LABEL_SCALE
-        ordered = sorted(row)
-        for (xa, a), (xb, b) in zip(ordered, ordered[1:]):
-            fit = (xb - xa - LABEL_GAP) / ((width[a] + width[b]) / 2)
-            self.connector_scale = min(self.connector_scale, math.floor(fit * 20 + 1e-9) / 20)
-        for x, text in row:
-            place(text, x, 0.0, self.connector_scale, top=iy0 + LABEL_INSET)
+        self.connector_scale = fit_scale(glyphs, row, LABEL_SCALE)
+        placed += [label_at(glyphs, text, x, 0.0, self.connector_scale, top=iy0 + LABEL_INSET) for x, text in row]
         side = self.side("switches")
-        holes = {ref: data for ref, _, data in self.holes["switches"]}
-        for ref, _, texts in SWITCHES:
-            y0, y1 = sorted((side.along(holes[ref][0]), side.along(holes[ref][2])))
-            ends = [(y0 + y1) / 2] if len(texts) == 1 else [y0, y1]
-            for text, y in zip(texts, ends):
-                place(text, 0.0, y, SWITCH_LABEL_SCALE, right=ix1 - LABEL_INSET)
+        placed += [label_at(glyphs, text, 0.0, side.along(u), SWITCH_LABEL_SCALE, right=ix1 - LABEL_INSET)
+                   for u, text in self.spots["switches"]]
 
-        # The logo and "MSeq" side by side, centred between the screen and the corner screw,
-        # LABEL_INSET from the side opposite the connectors.
+        # The logo in the corner between the screen and the side opposite the switches: centred
+        # across that gap, LABEL_GAP over the corner's screw.
+        row_bottom = max(shapes_bbox(label)[3] for label in placed[:len(row)])
+        sx0, sy0, _, _ = self.screen
         logo = load_logo()
-        check("MSeq" in glyphs, "labels.json has no outline for 'MSeq'")
-        lb = bbox([p for shape in logo for loop in shape for p in loop])
-        nb = bbox([p for poly in glyphs["MSeq"] for p in poly])
-        lw, nw = LOGO_HEIGHT * (lb[2] - lb[0]), NAME_SCALE * (nb[2] - nb[0])
-        sx, sy = min(self.board.case_holes, key=lambda p: math.dist(p, (ix1, iy1)))
-        left, right = self.screen[2] + LABEL_GAP, sx - SCREW_HOLE - LABEL_GAP
-        width = lw + LOGO_GAP + nw
-        check(width <= right - left, f'the logo and "MSeq" need {width:.1f} mm between the screen and the corner screw, '
-                                     f"which leave {right - left:.1f}")
-        x0, cy = (left + right - width) / 2, iy1 - LABEL_INSET - LOGO_HEIGHT / 2
-        placed.append(logo_at(logo, x0 + lw / 2, cy, LOGO_HEIGHT))
-        place("MSeq", x0 + lw + LOGO_GAP + nw / 2, cy, NAME_SCALE)
+        lb = shapes_bbox(logo)
+        lw = LOGO_HEIGHT * (lb[2] - lb[0])
+        left, right = ix0 + LABEL_INSET, sx0 - LABEL_GAP
+        check(lw <= right - left, f"the logo needs {lw:.1f} mm between the side and the screen, which leave {right - left:.1f}")
+        _, cy = min(self.board.case_holes, key=lambda p: math.dist(p, (ix0, iy1)))
+        placed.append(logo_at(logo, (left + right) / 2, cy - SCREW_HOLE - LABEL_GAP - LOGO_HEIGHT / 2, LOGO_HEIGHT))
 
-        self.label_boxes = [bbox([p for shape in label for loop in shape for p in loop]) for label in placed]
+        # "MSeq" over the logo, their left edges in line, halfway between the connector labels and
+        # the screen.
+        placed.append(label_at(glyphs, "MSeq", 0.0, (row_bottom + sy0) / 2, NAME_SCALE, left=shapes_bbox(placed[-1])[0]))
+
+        self.label_boxes = [shapes_bbox(label) for label in placed]
         return [shape for label in placed for shape in label]
 
     # --- Checks ---
@@ -731,16 +779,20 @@ class Case:
             corners = ((a[0], a[1]), (a[2], a[1]), (a[0], a[3]), (a[2], a[3]))
             check(all(inside(p, panels["top"].loops[0]) for p in corners), f"a label runs off the plate: {a}")
 
-        # The logo on its side panel stays LABEL_INSET inside the panel, and clear of its holes.
+        # On the side panels, the labels and the logo stay LABEL_INSET inside the panel, LABEL_GAP
+        # clear of its holes and of each other.
+        gap = LABEL_GAP - 1e-9  # the side labels sit exactly LABEL_GAP under the lowest hole
         for side in self.sides:
             panel = panels[f"side_{side.name}"]
-            if not panel.engrave:
-                continue
-            e = bbox([p for shape in panel.engrave for loop in shape for p in loop])
+            boxes = self.panel_boxes[side.name]
             (px0, py0), (px1, py1) = self.panel_xy(LABEL_INSET, PANEL_H - LABEL_INSET), self.panel_xy(side.length - LABEL_INSET, LABEL_INSET)
-            check(px0 <= e[0] and e[2] <= px1 and py0 <= e[1] and e[3] <= py1, f"the logo runs off {side.title}: {e}")
-            for hole in panel.cutouts():
-                check(apart(e, bbox(hole), LABEL_GAP), f"the logo on {side.title} runs into a hole")
+            for i, e in enumerate(boxes):
+                check(px0 - 1e-9 <= e[0] and e[2] <= px1 + 1e-9 and py0 - 1e-9 <= e[1] and e[3] <= py1 + 1e-9,
+                      f"the engraving runs off {side.title}: {e}")
+                for hole in panel.cutouts():
+                    check(apart(e, bbox(hole), gap), f"the engraving on {side.title} runs into a hole: {e}")
+                for f in boxes[i + 1:]:
+                    check(apart(e, f, gap), f"two labels on {side.title} are less than {LABEL_GAP} mm apart: {e} {f}")
         return thinnest
 
 
@@ -1027,9 +1079,10 @@ class Mesh:
     """Triangles in KiCad's frame for a footprint at the board's centre: x along the board's x,
     y up the screen (the board's y reversed), z up from the board's top face; in mm."""
 
-    def __init__(self, colour):
-        self.colour = colour
+    def __init__(self, colour, name):
+        self.colour, self.name = colour, name
         self.points, self.index, self.triangles = [], {}, []
+        self.prisms = []  # what prism() was given, for the STEP files: (name, loops, to3d, t0, t1)
 
     def point(self, p):
         key = tuple(round(v, 4) + 0.0 for v in p)
@@ -1054,9 +1107,10 @@ class Mesh:
         for k in range(1, len(ids) - 1):
             self.triangles.append((ids[0], ids[k], ids[k + 1]))
 
-    def prism(self, loops, to3d, t0, t1):
+    def prism(self, loops, to3d, t0, t1, name=None):
         """The solid between two copies of a flat region (holes included, even-odd), at t0 and t1:
         to3d(a, b, t) places a point (a, b) of the region at level t."""
+        self.prisms.append((name or self.name, loops, to3d, t0, t1))
         xs = sorted({p[0] for loop in loops for p in loop})
         up = sub(to3d(0.0, 0.0, t1), to3d(0.0, 0.0, t0))
         for q in region_quads(loops):
@@ -1093,6 +1147,172 @@ def write_wrl(path, meshes, title):
         f.write("\n".join(lines) + "\n")
 
 
+def unbridge(loop):
+    """A polygon whose holes hang on it by zero-width cuts (A to B, round the hole, B back to A),
+    as the text outlines from KiCad do, split back into its outline and holes."""
+    out, todo = [], [loop]
+    while todo:
+        p = todo.pop()
+        n = len(p)
+        cut = next(((i, j) for i in range(n) for j in range(n)
+                    if j != i and p[j] == p[(i + 1) % n] and p[(j + 1) % n] == p[i]), None)
+        if cut is None:
+            out.append(p)
+            continue
+        i, j = cut
+        q = p[i:] + p[:i]  # from A: A, B, ..., B (at j - i), A, ...
+        j = (j - i) % n
+        todo += [part for part in (q[1:j], q[j + 1:]) if len(part) >= 3]
+    return out
+
+
+def region_faces(loops):
+    """A flat region (even-odd) as faces: (outline, [holes])."""
+    clean = []
+    for loop in loops:
+        loop = [p for k, p in enumerate(loop) if p != loop[k - 1]]
+        clean += [part for part in unbridge(loop) if abs(loop_area(part)) > 1e-9]
+    depth = [sum(inside(a[0], b) for b in clean if b is not a) for a in clean]
+    faces = {i: (a, []) for i, a in enumerate(clean) if depth[i] % 2 == 0}
+    for i, a in enumerate(clean):
+        if depth[i] % 2:
+            parents = [j for j in faces if depth[j] == depth[i] - 1 and inside(a[0], clean[j])]
+            check(len(parents) == 1, f"a hole at {a[0]} lies in {len(parents)} outlines")
+            faces[parents[0]][1].append(a)
+    return list(faces.values())
+
+
+def unit(v):
+    n = math.sqrt(sum(a * a for a in v))
+    return tuple(a / n for a in v)
+
+
+def cross(a, b):
+    return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
+
+
+class Step:
+    """An ISO 10303-21 file (AP214): solids made of flat faces, coloured."""
+
+    def __init__(self):
+        self.lines, self.dirs = [], {}
+
+    def add(self, entity):
+        self.lines.append(entity)
+        return f"#{len(self.lines)}"
+
+    @staticmethod
+    def real(v):
+        s = f"{v:.6f}".rstrip("0")
+        return "0." if s in ("0.", "-0.") else s
+
+    def point(self, p):
+        return self.add(f"CARTESIAN_POINT('',({','.join(map(self.real, p))}))")
+
+    def direction(self, d):
+        key = tuple(round(v, 9) + 0.0 for v in d)
+        if key not in self.dirs:
+            self.dirs[key] = self.add(f"DIRECTION('',({','.join(map(self.real, key))}))")
+        return self.dirs[key]
+
+    def plane(self, at, normal, ref):
+        return self.add(f"PLANE('',{self.add(f'AXIS2_PLACEMENT_3D({chr(39) * 2},{at},{self.direction(normal)},{self.direction(ref)})')})")
+
+    def prism(self, name, outline, holes, to3d, t0, t1):
+        """One face of a region, from t0 to t1, as a closed solid: its two flat faces and a wall
+        on each edge. Returns the solid's id."""
+        up = unit(sub(to3d(0.0, 0.0, t1), to3d(0.0, 0.0, t0)))
+
+        def turn(loop):  # how the loop turns, seen from `up`
+            pts = [to3d(a, b, t1) for a, b in loop]
+            return sum(sum(x * y for x, y in zip(cross(p, q), up)) for p, q in zip(pts, pts[1:] + pts[:1]))
+
+        # The outline anticlockwise seen from `up`, the holes clockwise: the solid on their left.
+        loops = [loop if (turn(loop) > 0) == (k == 0) else loop[::-1] for k, loop in enumerate([outline] + holes)]
+        coords, vertex, edges = {}, {}, {}
+
+        def v(a, b, t):
+            p = tuple(round(c, 6) + 0.0 for c in to3d(a, b, t))
+            if p not in vertex:
+                coords[p] = self.point(p)
+                vertex[p] = self.add(f"VERTEX_POINT('',{coords[p]})")
+            return p
+
+        def oriented(p, q):
+            key = (p, q) if p < q else (q, p)
+            if key not in edges:
+                a, b = key
+                d = sub(b, a)
+                length = math.sqrt(sum(c * c for c in d))
+                line = self.add(f"LINE('',{coords[a]},{self.add(f'VECTOR({chr(39) * 2},{self.direction(unit(d))},{self.real(length)})')})")
+                edges[key] = self.add(f"EDGE_CURVE('',{vertex[a]},{vertex[b]},{line},.T.)")
+            return self.add(f"ORIENTED_EDGE('',*,*,{edges[key]},{'.T.' if key == (p, q) else '.F.'})")
+
+        def face(bounds, normal, ref):
+            ids = []
+            for k, ring in enumerate(bounds):
+                loop = self.add(f"EDGE_LOOP('',({','.join(oriented(p, q) for p, q in zip(ring, ring[1:] + ring[:1]))}))")
+                ids.append(self.add(f"{'FACE_OUTER_BOUND' if k == 0 else 'FACE_BOUND'}('',{loop},.T.)"))
+            return self.add(f"ADVANCED_FACE('',({','.join(ids)}),{self.plane(coords[bounds[0][0]], normal, ref)},.T.)")
+
+        tops = [[v(a, b, t1) for a, b in loop] for loop in loops]
+        bottoms = [[v(a, b, t0) for a, b in loop] for loop in loops]
+        ref = unit(sub(tops[0][1], tops[0][0]))
+        faces = [face(tops, up, ref), face([ring[::-1] for ring in bottoms], tuple(-c for c in up), ref)]
+        for top, bottom in zip(tops, bottoms):
+            for k in range(len(top)):
+                p0, q0, q1, p1 = bottom[k], bottom[(k + 1) % len(top)], top[(k + 1) % len(top)], top[k]
+                along = unit(sub(q0, p0))
+                faces.append(face([[p0, q0, q1, p1]], unit(cross(along, up)), along))
+        shell = self.add(f"CLOSED_SHELL('',({','.join(faces)}))")
+        return self.add(f"MANIFOLD_SOLID_BREP('{name}',{shell})")
+
+
+def write_step(path, meshes, title):
+    """The meshes' solids as a STEP file in mm, each mesh's colour on its solids: for KiCad's STEP
+    and GLB exports, which take a .step of the same name in place of a .wrl."""
+    s = Step()
+    ac = s.add("APPLICATION_CONTEXT('core data for automotive mechanical design processes')")
+    s.add(f"APPLICATION_PROTOCOL_DEFINITION('international standard','automotive_design',2000,{ac})")
+    product = s.add(f"PRODUCT('{title}','{title}','',({s.add(f'PRODUCT_CONTEXT({chr(39) * 2},{ac},{chr(39)}mechanical{chr(39)})')}))")
+    s.add(f"PRODUCT_RELATED_PRODUCT_CATEGORY('part',$,({product}))")
+    formation = s.add(f"PRODUCT_DEFINITION_FORMATION('','',{product})")
+    definition = s.add(f"PRODUCT_DEFINITION('design','',{formation},{s.add(f'PRODUCT_DEFINITION_CONTEXT({chr(39)}part definition{chr(39)},{ac},{chr(39)}design{chr(39)})')})")
+    shape = s.add(f"PRODUCT_DEFINITION_SHAPE('','',{definition})")
+    mm = s.add("(LENGTH_UNIT()NAMED_UNIT(*)SI_UNIT(.MILLI.,.METRE.))")
+    rad = s.add("(NAMED_UNIT(*)PLANE_ANGLE_UNIT()SI_UNIT($,.RADIAN.))")
+    sr = s.add("(NAMED_UNIT(*)SI_UNIT($,.STERADIAN.)SOLID_ANGLE_UNIT())")
+    tol = s.add(f"UNCERTAINTY_MEASURE_WITH_UNIT(LENGTH_MEASURE(1.E-05),{mm},'distance_accuracy_value','confusion accuracy')")
+    ctx = s.add(f"(GEOMETRIC_REPRESENTATION_CONTEXT(3)GLOBAL_UNCERTAINTY_ASSIGNED_CONTEXT(({tol}))"
+                f"GLOBAL_UNIT_ASSIGNED_CONTEXT(({mm},{rad},{sr}))REPRESENTATION_CONTEXT('',''))")
+    origin = s.add(f"AXIS2_PLACEMENT_3D('',{s.point((0.0, 0.0, 0.0))},{s.direction((0.0, 0.0, 1.0))},{s.direction((1.0, 0.0, 0.0))})")
+    solids, styled = [], []
+    for mesh in meshes:
+        (r, g, b), transparency = mesh.colour
+        colour = s.add(f"COLOUR_RGB('',{s.real(r)},{s.real(g)},{s.real(b)})")
+        fill = s.add(f"SURFACE_STYLE_FILL_AREA({s.add(f'FILL_AREA_STYLE({chr(39) * 2},({s.add(f'FILL_AREA_STYLE_COLOUR({chr(39) * 2},{colour})')}))')})")
+        sides = [fill]
+        if transparency:
+            sides.append(s.add(f"SURFACE_STYLE_RENDERING_WITH_PROPERTIES(.NORMAL_SHADING.,{colour},"
+                               f"({s.add(f'SURFACE_STYLE_TRANSPARENT({s.real(transparency)})')}))"))
+        side = s.add(f"SURFACE_SIDE_STYLE('',({','.join(sides)}))")
+        style = s.add(f"PRESENTATION_STYLE_ASSIGNMENT(({s.add(f'SURFACE_STYLE_USAGE(.BOTH.,{side})')}))")
+        for name, loops, to3d, t0, t1 in mesh.prisms:
+            for outline, holes in region_faces(loops):
+                solids.append(s.prism(name, outline, holes, to3d, t0, t1))
+                styled.append(s.add(f"STYLED_ITEM('color',({style}),{solids[-1]})"))
+    rep = s.add(f"ADVANCED_BREP_SHAPE_REPRESENTATION('{title}',({','.join([origin] + solids)}),{ctx})")
+    s.add(f"SHAPE_DEFINITION_REPRESENTATION({shape},{rep})")
+    s.add(f"MECHANICAL_DESIGN_GEOMETRIC_PRESENTATION_REPRESENTATION('',({','.join(styled)}),{ctx})")
+    name = os.path.basename(path)
+    head = ["ISO-10303-21;", "HEADER;", f"FILE_DESCRIPTION(('{title}'),'2;1');",
+            f"FILE_NAME('{name}','',(''),(''),'case/mseq_case.py','case/mseq_case.py','');",
+            "FILE_SCHEMA(('AUTOMOTIVE_DESIGN { 1 0 10303 214 1 1 1 1 }'));", "ENDSEC;", "DATA;"]
+    body = [f"#{k}={line};" for k, line in enumerate(s.lines, 1)]
+    with open(path, "w", newline="\n") as f:
+        f.write("\n".join(head + body + ["ENDSEC;", "END-ISO-10303-21;"]) + "\n")
+
+
 def case_models(case, pieces):
     """The 3 models CASE1 carries, as {file name: [meshes]}: the case without its top plate, the
     top plate, and stand-ins for the parts the board has no 3D model for."""
@@ -1107,8 +1327,8 @@ def case_models(case, pieces):
     def flat(a, b_, t):  # a region seen from above, t up
         return k(a, b_, t)
 
-    def solid(mesh, loops, z0, z1):
-        mesh.prism(loops, flat, z0, z1)
+    def solid(mesh, loops, z0, z1, name=None):
+        mesh.prism(loops, flat, z0, z1, name)
 
     def box(mesh, x0, y0, x1, y1, z0, z1):
         solid(mesh, [rect_loop(x0, y0, x1, y1)], z0, z1)
@@ -1116,24 +1336,24 @@ def case_models(case, pieces):
     def region(piece):
         return [piece.loops[0]] + piece.cutouts()
 
-    body, top, top_engraving = Mesh(ACRYLIC), Mesh(ACRYLIC), Mesh(FROSTED)
-    solid(body, region(panels["bottom"]), -SHEET, 0.0)
+    body, top, top_engraving = Mesh(ACRYLIC, "acrylic"), Mesh(ACRYLIC, "top plate"), Mesh(FROSTED, "engraving")
+    solid(body, region(panels["bottom"]), -SHEET, 0.0, "bottom plate")
     solid(top, region(panels["top"]), INSIDE, INSIDE + SHEET)
     for shape in panels["top"].engrave:
         solid(top_engraving, shape, INSIDE + SHEET - 0.2, INSIDE + SHEET + 0.02)
-    side_engraving = Mesh(FROSTED)
+    side_engraving = Mesh(FROSTED, "engraving")
     for side in case.sides:
         def panel_3d(u, y, t, side=side):  # u along, y down the panel's drawing, t across
             along, z = side.along(u), PANEL_H + SHEET - y
             return k(along, t, z) if side.axis == 0 else k(t, along, z)
         panel = panels[f"side_{side.name}"]
-        body.prism(region(panel), panel_3d, *side.plane)
+        body.prism(region(panel), panel_3d, *side.plane, side.title.removeprefix("the "))
         outer = max(side.plane) if side.outward > 0 else min(side.plane)
         for shape in panel.engrave:  # on the outer face
             side_engraving.prism(shape, panel_3d, *sorted((outer - 0.2 * side.outward, outer + 0.02 * side.outward)))
 
-    standoffs, screws = Mesh(BRASS), Mesh(STEEL)
-    top_screws = Mesh(STEEL)
+    standoffs, screws = Mesh(BRASS, "standoff"), Mesh(STEEL, "screw")
+    top_screws = Mesh(STEEL, "screw")
     d, h = SCREW_HEAD
     for x, y in b.case_holes:
         hexagon = circle_pts(x, y, STANDOFF_RADIUS, 6)
@@ -1144,7 +1364,7 @@ def case_models(case, pieces):
 
     # Stand-ins: the MIDI sockets and the buttons from their fabrication outlines, the screen
     # module on its standoffs.
-    dark, light, pcb = Mesh(BLACK), Mesh(GREY), Mesh(BLUE_PCB)
+    dark, light, pcb = Mesh(BLACK, "stand-in"), Mesh(GREY, "stand-in"), Mesh(BLUE_PCB, "screen module")
     for ref, _ in DINS:
         fp = b.footprints[ref]
         x0, y0, x1, y1 = bbox([p for seg in fp.fab for p in seg])
@@ -1210,7 +1430,9 @@ def write_3d(case, pieces):
     os.makedirs(OUT_3D, exist_ok=True)
     models, centre = case_models(case, pieces)
     for name, meshes in models.items():
-        write_wrl(os.path.join(OUT_3D, name), meshes, f"MSeq case, {name.removesuffix('.wrl').replace('_', ' ')}")
+        title = f"MSeq case, {name.removesuffix('.wrl').replace('_', ' ')}"
+        write_wrl(os.path.join(OUT_3D, name), meshes, title)
+        write_step(os.path.join(OUT_3D, name.replace(".wrl", ".step")), meshes, title)
     with open(BOARD, encoding="utf-8") as f:
         board = f.read()
     # Model paths from the project's folder still point there, from the copy's.
@@ -1226,7 +1448,8 @@ def write_3d(case, pieces):
     pro.setdefault("meta", {})["filename"] = f"{COPY_NAME}.kicad_pro"
     with open(os.path.join(OUT_3D, f"{COPY_NAME}.kicad_pro"), "w", encoding="utf-8") as f:
         f.write(json.dumps(pro, indent=2) + "\n")
-    return [f"3d/{n}" for n in models] + [f"3d/{COPY_NAME}.kicad_pro", f"3d/{COPY_NAME}.kicad_pcb"]
+    return ([f"3d/{n}" for n in models] + [f"3d/{n.replace('.wrl', '.step')}" for n in models]
+            + [f"3d/{COPY_NAME}.kicad_pro", f"3d/{COPY_NAME}.kicad_pcb"])
 
 
 def main():
@@ -1247,8 +1470,12 @@ def main():
         if piece.name in ("top", "bottom"):
             what = f"{len(piece.holes)} screw holes, {len(piece.loops) - 1} slots" + (", engraved labels and logo" if piece.engrave else "")
         else:
-            what = ", ".join(n for n, _, _ in case.holes[piece.name.removeprefix("side_")]) or "no holes"
-            what += ", the logo engraved" if piece.engrave else ""
+            name = piece.name.removeprefix("side_")
+            what = ", ".join(n for n, _, _ in case.holes[name]) or "no holes"
+            if name in case.side_scales:
+                what += f", labels engraved at {case.side_scales[name]:g} times their silkscreen size"
+            if name == SIDE_LOGO:
+                what += ", the logo engraved"
         print(f"  {piece.name:16} {px1 - px0:5.1f} x {py1 - py0:4.1f} mm: {what}")
     if case.connector_scale < LABEL_SCALE:
         print(f"the connector labels are at {case.connector_scale:g} times their silkscreen size, not {LABEL_SCALE:g}: "
