@@ -37,12 +37,14 @@
 		(stackup
 			(layer "F.SilkS"
 				(type "Top Silk Screen")
+				(color "White")
 			)
 			(layer "F.Paste"
 				(type "Top Solder Paste")
 			)
 			(layer "F.Mask"
 				(type "Top Solder Mask")
+				(color "#FFF100D4")
 				(thickness 0.01)
 			)
 			(layer "F.Cu"
@@ -62,6 +64,7 @@
 			)
 			(layer "B.Mask"
 				(type "Bottom Solder Mask")
+				(color "#FFF100D4")
 				(thickness 0.01)
 			)
 			(layer "B.Paste"
@@ -69,6 +72,7 @@
 			)
 			(layer "B.SilkS"
 				(type "Bottom Silk Screen")
+				(color "White")
 			)
 			(copper_finish "None")
 			(dielectric_constraints no)
@@ -3330,6 +3334,17 @@
 			(uuid "a9609490-65fd-45b4-b336-3097cc1e59de")
 		)
 		(embedded_fonts no)
+		(model "${KIPRJMOD}/fps/mseq_lib.3dshapes/DIN-504.step"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
 	)
 	(footprint "MountingHole:MountingHole_3.2mm_M3_Pad"
 		(layer "F.Cu")
@@ -3703,6 +3718,17 @@
 			(uuid "f78a5821-7a14-4c3a-8c23-f5a2f0d8e2ae")
 		)
 		(embedded_fonts no)
+		(model "${KIPRJMOD}/fps/mseq_lib.3dshapes/DIN-504.step"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
 	)
 	(footprint "Resistor_SMD:R_0805_2012Metric"
 		(layer "F.Cu")
@@ -4211,6 +4237,17 @@
 			(uuid "d01edaf1-d92f-46d5-ab5a-3b1c7698fc84")
 		)
 		(embedded_fonts no)
+		(model "${KIPRJMOD}/fps/mseq_lib.3dshapes/SW2_1825027-A_TEC.step"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
 	)
 	(footprint "MountingHole:MountingHole_3.2mm_M3_Pad"
 		(layer "F.Cu")
@@ -5405,7 +5442,7 @@
 			(uuid "d4ea1f34-e69a-4379-b5d9-6b709c9a80a9")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Package_DFN_QFN.3dshapes/SiliconLabs_QFN-20-1EP_3x3mm_P0.5mm_EP1.8x1.8mm.step"
+		(model "${KIPRJMOD}/fps/mseq_lib.3dshapes/SiliconLabs_QFN-20-1EP_3x3mm_P0.5mm_EP1.8x1.8mm.step"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -5875,7 +5912,7 @@
 			(uuid "3ff58c15-45cb-41c4-8367-03c819e6f390")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Connector_USB.3dshapes/USB_C_Receptacle_HRO_TYPE-C-31-M-12.step"
+		(model "${KIPRJMOD}/fps/mseq_lib.3dshapes/USB_C_Receptacle_HRO_TYPE-C-31-M-12.step"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -10328,7 +10365,7 @@
 			(uuid "02f96e91-b524-4034-9223-795f25b5f683")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Package_DFN_QFN.3dshapes/QFN-48-1EP_7x7mm_P0.5mm_EP5.6x5.6mm.step"
+		(model "${KIPRJMOD}/fps/mseq_lib.3dshapes/QFN-48-1EP_7x7mm_P0.5mm_EP5.6x5.6mm.step"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -12842,7 +12879,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C46061763"
+		(property "LCSC" "C541851"
 			(at 0 0 180)
 			(unlocked yes)
 			(layer "F.Fab")
@@ -12855,7 +12892,7 @@
 				)
 			)
 		)
-		(property "MPN" "HX PM2.54-1x4P ZC H5.7"
+		(property "MPN" "PM254V-11-04-H85"
 			(at 0 0 180)
 			(unlocked yes)
 			(layer "F.Fab")
@@ -13866,6 +13903,17 @@
 			(uuid "41edcb62-07b5-49ef-8376-d535bd36eadb")
 		)
 		(embedded_fonts no)
+		(model "${KIPRJMOD}/fps/mseq_lib.3dshapes/DIN-504.step"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
 	)
 	(footprint "Crystal:Crystal_SMD_MicroCrystal_CC7V-T1A-2Pin_3.2x1.5mm"
 		(layer "F.Cu")
@@ -14694,6 +14742,17 @@
 			(uuid "30fc8139-c607-4b85-96fb-7c33ebc63ebe")
 		)
 		(embedded_fonts no)
+		(model "${KIPRJMOD}/fps/mseq_lib.3dshapes/SW2_1825027-A_TEC.step"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
 	)
 	(footprint "MountingHole:MountingHole_3.2mm_M3_Pad"
 		(layer "F.Cu")
@@ -15876,6 +15935,17 @@
 			(uuid "c8d3ca4d-335f-4960-9307-545f94de2a2e")
 		)
 		(embedded_fonts no)
+		(model "${KIPRJMOD}/fps/mseq_lib.3dshapes/DIN-504.step"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
 	)
 	(footprint "Capacitor_SMD:C_0603_1608Metric"
 		(layer "F.Cu")

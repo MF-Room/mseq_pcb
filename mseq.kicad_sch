@@ -25179,7 +25179,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C46061763"
+		(property "LCSC" "C541851"
 			(at 340.36 25.4 0)
 			(hide yes)
 			(show_name no)
@@ -25190,7 +25190,7 @@
 				)
 			)
 		)
-		(property "MPN" "HX PM2.54-1x4P ZC H5.7"
+		(property "MPN" "PM254V-11-04-H85"
 			(at 340.36 25.4 0)
 			(hide yes)
 			(show_name no)

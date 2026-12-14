@@ -69,13 +69,13 @@ draws the plates' outline on F.Fab, so you can click it there.
 
 | Model | What |
 |---|---|
-| `case_body.wrl` | The bottom plate, the 4 sides with their engraving, the standoffs, and the screws under the bottom plate |
+| `case_body.wrl` | The bottom plate, the 4 sides with their engraving, the standoffs, the screen standoffs' nuts under the board, and the screws under the bottom plate |
 | `case_top.wrl` | The top plate, its engraving and its screws. To look inside, untick it in CASE1's properties, on the 3D Models tab. |
-| `stand_ins.wrl` | Plain blocks for the parts the board has no 3D model for: the 4 MIDI sockets, RESET and BOOT, and the screen module on its 10 mm standoffs |
+| `stand_ins.wrl` | A plain block for the screen module, which isn't on the board: its circuit board and its glass, 12 mm above the board, its 4 screws, and its male header in J1 |
 
-- **The stand-ins:** the sockets and buttons follow their footprints' fabrication outlines and the
-  heights below. The screen module is only approximate: its holes come from the board, its glass
-  from `SCREEN_PIXELS`.
+- **The screen module** is only approximate: its holes come from the board, its glass from
+  `SCREEN_PIXELS`. The board's parts are the board's own models: see
+  [3D models](../README.md#3d-models) for the 5 that KiCad's library lacks.
 - **After a board change,** rerun the script, then reopen the copy.
 - **The copy is only for looking:** make changes in `../mseq.kicad_pcb`. The script overwrites the
   copy, and git ignores `out/3d/`.
@@ -93,7 +93,7 @@ draws the plates' outline on F.Fab, so you can click it there.
   `stand_ins.step`), and the option has KiCad use them in place of the `.wrl` files. Without it,
   the case is left out.
 - **In the STEP files,** each piece is its own solid, named: the plates, the 4 sides, each
-  engraved label, the standoffs, the screws and the stand-ins.
+  engraved label, the standoffs, the nuts, the screws and the screen module.
 
 ## Heights
 
@@ -111,6 +111,14 @@ z is the height above the bottom plate.
 - **The side panels** are 32.3 mm tall, 0.3 mm short of the gap, so the standoffs set the
   height.
 - **The MIDI sockets** are 19.5 mm tall, which leaves 5.5 mm under the top plate.
+- **The screen** plugs into J1, an 8.5 mm socket, with a classic male header under the module
+  (2.5 mm of plastic, 6 mm of pin).
+  - The plastic stops 1 mm above the socket on the 12 mm standoffs, so the screws press the
+    module onto the standoffs, not onto the header. The pins go 5 mm into the socket.
+  - The glass is about 10 mm under the top plate.
+  - The script checks that the plastic clears the socket, that the pins go at least 4.5 mm in,
+    and that the module and its screws stay under the top plate. If you change the socket or
+    the standoffs, set `SCREEN_SOCKET` and `SCREEN_GAP`.
 - **The panels** sit 0.5 mm clear of the board's edges.
   - The connector side and the side opposite it run the full length. The two short sides fit
     between them.
@@ -153,6 +161,7 @@ z is the height above the bottom plate.
 | MIDI socket: 19.5 mm tall, Ø14 opening centred 10 mm above the board | DIN-504 drawing (LCSC C23689428) |
 | MIDI plug: moulded body about Ø16, with about 8 mm of metal sleeve past it | ESI's photo of the MIDIMATE eX, measured against the standard 13.2 mm sleeve |
 | Button: case 7.0 mm tall, plunger Ø3.51 centred 4.0 mm above the board | TE customer drawing C-1825027 |
+| J1, the screen's socket: 8.5 mm tall | XFCN PM254V-11-04-H85 (LCSC C541851) |
 | Slide actuator: 1.6 to 3.6 mm above the board | KiCad's 3D model of the C&K OS102011MA1Q |
 
 ## Cutting
@@ -188,7 +197,7 @@ z is the height above the bottom plate.
 | Use | Parts |
 |---|---|
 | Case and board | 4 × M3 6 mm male-female standoffs, 4 × M3 25 mm female-female standoffs, 8 × M3 × 6 screws |
-| Screen | 4 × M3 10 mm male-female standoffs, 4 × M3 nuts, 4 screws for the module (M2.5 if its holes are smaller) |
+| Screen | 4 × M3 12 mm male-female standoffs, 4 × M3 nuts, 4 screws for the module (M2.5 if its holes are smaller), and a 4-pin classic 2.54 mm male header soldered under the module, its long pins down |
 | Feet | 4 rubber feet, taller than the screw heads under the bottom plate |
 
 The board needs no nuts: each 6 mm standoff's thread goes up through the board into a 25 mm
@@ -199,7 +208,7 @@ standoff, which clamps it.
 The slide switches stick out 3.6 mm past the board's edge, so the switch side goes on first and
 the board slides into it.
 
-1. **Screen onto the board:** the 10 mm standoffs go male end down through the board's screen
+1. **Screen onto the board:** the 12 mm standoffs go male end down through the board's screen
    holes, with nuts underneath. Plug the screen's header into J1 and screw the module on.
 2. **Standoffs onto the board:** a 6 mm standoff goes up through each corner hole, and a 25 mm
    standoff screws onto its thread on top.

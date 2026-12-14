@@ -215,4 +215,15 @@
 		(uuid "7d7bb88d-fc39-45f4-a6d5-8095766086c9")
 	)
 	(embedded_fonts no)
+	(model "${KIPRJMOD}/fps/mseq_lib.3dshapes/DIN-504.step"
+		(offset
+			(xyz 0 0 0)
+		)
+		(scale
+			(xyz 1 1 1)
+		)
+		(rotate
+			(xyz 0 0 0)
+		)
+	)
 )

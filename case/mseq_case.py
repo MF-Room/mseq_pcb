@@ -88,14 +88,22 @@ HOLE_RADIUS = 0.5  # corners of the switch holes; under SWITCH_CLEARANCE, so the
 SWITCHES = [("SW2", "ON/OFF", ("ON", "OFF")), ("SW1", "RESET", ("RESET",)), ("SW3", "MST/SLV", ("SLV", "MST")),
             ("SW4", "BOOT", ("BOOT",))]
 SLIDE_BODY = 4.7  # the slide's body height, KiCad's 3D model (preview only)
-BUTTON_BODY = 7.0  # the button's case height, TE drawing (preview only)
-BUTTON_PLUNGER = (4.0, 3.51)  # its plunger: centre height and diameter, TE drawing (preview only)
+BUTTON_BODY = 7.0  # the button's case height, TE drawing (preview, and the 3D model in fps/)
+BUTTON_PLUNGER = (4.0, 3.51)  # its plunger: centre height and diameter, TE drawing (the same)
 
-# The screen: a 2.42" 128 x 64 OLED (SSD1309) on 10 mm standoffs, seen through the clear top
+# The screen: a 2.42" 128 x 64 OLED (SSD1309) on 12 mm standoffs, seen through the clear top
 # plate. Its pixel area, plus a margin, is kept free of engraving.
 SCREEN_PIXELS = (55.0, 27.5)
 SCREEN_MARGIN = 3.0
-SCREEN_GAP = 10.0  # its M3 male-female standoffs, board to module
+SCREEN_GAP = 12.0  # its M3 male-female standoffs, board to module
+# It plugs into J1, an 8.5 mm female socket (XFCN PM254V-11-04-H85, LCSC C541851), with a classic
+# male header soldered under the module: 2.5 mm of plastic, and 6 mm of pin below it. The plastic
+# must clear the socket, so the screws press the module onto its standoffs, and the pins must go
+# this far into the socket.
+SCREEN_SOCKET = 8.5
+MALE_HEADER = (2.5, 6.0)
+MIN_INSERTION = 4.5
+PITCH, PIN = 2.54, 0.64  # the header's pitch and square pins (3D view only)
 # The module, approximate: a circuit board this much larger than its holes all round. Nothing on
 # the top plate is engraved over it. Its stand-in in the 3D view is that board with black glass
 # over the pixel area plus a border (these three: 3D view only).
@@ -104,6 +112,7 @@ SCREEN_PCB_T = 1.6
 SCREEN_BEZEL = 2.0
 SCREEN_GLASS_T = 1.5
 SCREW_HEAD = (5.5, 2.0)  # M3 screw head: diameter, height (3D view only)
+NUT_HEIGHT = 2.4  # M3 nut, 5.5 mm across flats like the standoffs (3D view only)
 
 # Engraving: the outlines in labels.json (Geist Bold, upright and centred), at the size the board's
 # silkscreen had them: 1.5 mm text, and 4 mm for "MSeq". These scale them.
@@ -215,6 +224,7 @@ class Footprint:
         crtyd = [p for seg in outlines["F.CrtYd"] for p in seg]
         self.courtyard = bbox(crtyd) if crtyd else None
         self.fab = outlines["F.Fab"]  # segments, in board coordinates
+        self.pads = [self.place(*xy(child(pad, "at"))) for pad in children(node, "pad")]  # their centres, the same
 
     def segments(self, item):
         """A graphic item as straight segments, in board coordinates (arcs through their middle,
@@ -277,6 +287,12 @@ def split_holes(holes, j1):
             rest = [h for h in holes if h not in four]
             return list(four), rest
     raise CheckFailed("no 4 holes make a rectangle around J1")
+
+
+def screen_pin_depth():
+    """How far the screen's male pins go into J1's socket, its plastic SCREEN_GAP above the board."""
+    plastic, pin = MALE_HEADER
+    return pin - (SCREEN_GAP - plastic - SCREEN_SOCKET)
 
 
 # --- Geometry --------------------------------------------------------------------------------
@@ -816,6 +832,16 @@ class Case:
             check(room >= STANDOFF_RADIUS, f"the standoff at ({x}, {y}) is only {room:.2f} mm from a side panel")
         check(BOARD_TOP + DIN_HEIGHT + MIN_AIR <= INSIDE,
               f"the MIDI sockets ({DIN_HEIGHT} mm tall) don't fit under the top plate, {GAP_ABOVE} mm above the board")
+        plastic = MALE_HEADER[0]
+        check(SCREEN_SOCKET + plastic <= SCREEN_GAP,
+              f"the screen's male header ({plastic} mm of plastic) on J1's {SCREEN_SOCKET} mm socket holds the module "
+              f"above its {SCREEN_GAP:g} mm standoffs")
+        check(screen_pin_depth() >= MIN_INSERTION,
+              f"the screen's pins go only {screen_pin_depth():.1f} mm into J1, less than {MIN_INSERTION}")
+        screen_top = SCREEN_GAP + SCREEN_PCB_T + max(SCREEN_GLASS_T, SCREW_HEAD[1])
+        check(BOARD_TOP + screen_top + MIN_AIR <= INSIDE,
+              f"the screen module ({screen_top:g} mm up with its screws) doesn't fit under the top plate, "
+              f"{GAP_ABOVE} mm above the board")
 
         # The labels stay on the plate, clear of each other, the slots, the screws and the screen.
         def apart(a, b, gap=0.0):
@@ -1103,7 +1129,6 @@ FROSTED = ((0.96, 0.96, 0.96), 0.0)
 BRASS = ((0.80, 0.65, 0.30), 0.0)
 STEEL = ((0.62, 0.62, 0.65), 0.0)
 BLACK = ((0.08, 0.08, 0.08), 0.0)
-GREY = ((0.50, 0.50, 0.50), 0.0)
 BLUE_PCB = ((0.10, 0.28, 0.55), 0.0)
 
 
@@ -1190,9 +1215,9 @@ class Mesh:
                     self.face([to3d(*p, t0), to3d(*q, t0), to3d(*q, t1), to3d(*p, t1)], out)
 
 
-def write_wrl(path, meshes, title):
+def write_wrl(path, meshes, title, source="case/mseq_case.py"):
     """VRML 2.0, one Shape per mesh, in KiCad's units."""
-    lines = ["#VRML V2.0 utf8", f"# {title}: written by case/mseq_case.py. Units: {WRL_UNIT} mm, as KiCad reads .wrl files."]
+    lines = ["#VRML V2.0 utf8", f"# {title}: written by {source}. Units: {WRL_UNIT} mm, as KiCad reads .wrl files."]
     for mesh in meshes:
         (r, g, b), transparency = mesh.colour
         pts = ",\n".join(" ".join(fmt(v / WRL_UNIT) for v in p) for p in mesh.points)
@@ -1328,7 +1353,7 @@ class Step:
         return self.add(f"MANIFOLD_SOLID_BREP('{name}',{shell})")
 
 
-def write_step(path, meshes, title):
+def write_step(path, meshes, title, source="case/mseq_case.py"):
     """The meshes' solids as a STEP file in mm, each mesh's colour on its solids: for KiCad's STEP
     and GLB exports, which take a .step of the same name in place of a .wrl."""
     s = Step()
@@ -1366,7 +1391,7 @@ def write_step(path, meshes, title):
     s.add(f"MECHANICAL_DESIGN_GEOMETRIC_PRESENTATION_REPRESENTATION('',({','.join(styled)}),{ctx})")
     name = os.path.basename(path)
     head = ["ISO-10303-21;", "HEADER;", f"FILE_DESCRIPTION(('{title}'),'2;1');",
-            f"FILE_NAME('{name}','',(''),(''),'case/mseq_case.py','case/mseq_case.py','');",
+            f"FILE_NAME('{name}','',(''),(''),'{source}','{source}','');",
             "FILE_SCHEMA(('AUTOMOTIVE_DESIGN { 1 0 10303 214 1 1 1 1 }'));", "ENDSEC;", "DATA;"]
     body = [f"#{k}={line};" for k, line in enumerate(s.lines, 1)]
     with open(path, "w", newline="\n") as f:
@@ -1375,7 +1400,8 @@ def write_step(path, meshes, title):
 
 def case_models(case, pieces):
     """The 3 models CASE1 carries, as {file name: [meshes]}: the case without its top plate, the
-    top plate, and stand-ins for the parts the board has no 3D model for."""
+    top plate, and a stand-in for the screen module, which isn't on the board, with its screws and
+    its male header."""
     b = case.board
     bx0, by0, bx1, by1 = b.outline
     cx, cy = (bx0 + bx1) / 2, (by0 + by1) / 2
@@ -1422,40 +1448,36 @@ def case_models(case, pieces):
         solid(screws, [circle_pts(x, y, d / 2, 24)], -SHEET - h, -SHEET)
         solid(top_screws, [circle_pts(x, y, d / 2, 24)], INSIDE + SHEET, INSIDE + SHEET + h)
 
-    # Stand-ins: the MIDI sockets and the buttons from their fabrication outlines, the screen
-    # module on its standoffs.
-    dark, light, pcb = Mesh(BLACK, "stand-in"), Mesh(GREY, "stand-in"), Mesh(BLUE_PCB, "screen module")
-    for ref, _ in DINS:
-        fp = b.footprints[ref]
-        x0, y0, x1, y1 = bbox([p for seg in fp.fab for p in seg])
-        box(dark, x0, y0, x1, y1, BOARD_TOP, BOARD_TOP + DIN_HEIGHT)
-        ux = (fp.courtyard[0] + fp.courtyard[2]) / 2
-        opening = circle_pts(ux, BOARD_TOP + DIN_CENTRE, DIN_OPENING / 2, 48)
-        light.prism([opening], lambda a, z, t: k(a, t, z), y0 - 0.2, y0 + 0.01)  # its face, x and z
-    for ref, _, _ in SWITCHES:
-        fp = b.footprints[ref]
-        if fp.lib in SLIDES:
-            continue  # KiCad has a model for these
-        pts = [p for seg in fp.fab for p in seg]
-        x0, y0, x1, y1 = bbox(pts)
-        face, tip = sorted({round(p[0], 4) for p in pts})[-2:]  # the case's face, the plunger's tip
-        box(dark, x0, y0, face, y1, BOARD_TOP, BOARD_TOP + BUTTON_BODY)
-        z, dia = BUTTON_PLUNGER
-        plunger = circle_pts((y0 + y1) / 2, BOARD_TOP + z, dia / 2, 24)
-        light.prism([plunger], lambda a, z_, t: k(t, a, z_), face, tip)  # across y and z, along x
-    for x, y in b.screen_holes:
-        solid(standoffs, [circle_pts(x, y, STANDOFF_RADIUS, 6)], BOARD_TOP, BOARD_TOP + SCREEN_GAP)
+    # The screen module on its standoffs, nutted under the board, with its 4 screws on top: the
+    # board's parts carry their own models.
+    glass, pcb = Mesh(BLACK, "screen glass"), Mesh(BLUE_PCB, "screen module")
+    nuts, screen_screws = Mesh(STEEL, "nut"), Mesh(STEEL, "screen screw")
     mx0, my0, mx1, my1 = case.screen_module
     z = BOARD_TOP + SCREEN_GAP
+    for x, y in b.screen_holes:
+        hexagon = circle_pts(x, y, STANDOFF_RADIUS, 6)
+        solid(standoffs, [hexagon], BOARD_TOP, z)
+        solid(nuts, [hexagon], GAP_BELOW - NUT_HEIGHT, GAP_BELOW)
+        solid(screen_screws, [circle_pts(x, y, d / 2, 24)], z + SCREEN_PCB_T, z + SCREEN_PCB_T + h)
     box(pcb, mx0, my0, mx1, my1, z, z + SCREEN_PCB_T)
     sx, sy = (mx0 + mx1) / 2, (my0 + my1) / 2
     w, h2 = SCREEN_PIXELS[0] / 2 + SCREEN_BEZEL, SCREEN_PIXELS[1] / 2 + SCREEN_BEZEL
-    box(dark, sx - w, sy - h2, sx + w, sy + h2, z + SCREEN_PCB_T, z + SCREEN_PCB_T + SCREEN_GLASS_T)
+    box(glass, sx - w, sy - h2, sx + w, sy + h2, z + SCREEN_PCB_T, z + SCREEN_PCB_T + SCREEN_GLASS_T)
+
+    # Its male header, in J1: the plastic under the module, the pins from its tip in the socket up
+    # through the module (the classic header's 3 mm tail).
+    plastic, pin = MALE_HEADER
+    header, pins = Mesh(BLACK, "screen header"), Mesh(BRASS, "screen header pin")
+    j1 = b.footprints["J1"].pads
+    hx0, hy0, hx1, hy1 = bbox(j1)
+    box(header, hx0 - PITCH / 2, hy0 - PITCH / 2, hx1 + PITCH / 2, hy1 + PITCH / 2, z - plastic, z)
+    for x, y in j1:
+        box(pins, x - PIN / 2, y - PIN / 2, x + PIN / 2, y + PIN / 2, z - plastic - pin, z + 3.0)
 
     return {
-        "case_body.wrl": [body, side_engraving, standoffs, screws],
+        "case_body.wrl": [body, side_engraving, standoffs, nuts, screws],
         "case_top.wrl": [top, top_engraving, top_screws],
-        "stand_ins.wrl": [dark, light, pcb],
+        "stand_ins.wrl": [glass, pcb, screen_screws, header, pins],
     }, (cx, cy)
 
 
@@ -1525,6 +1547,8 @@ def main():
     x0, y0, x1, y1 = case.plate_box
     print(f"case: {x1 - x0:.1f} x {y1 - y0:.1f} x {INSIDE + 2 * SHEET:.1f} mm; "
           f"the board on {GAP_BELOW:g} mm standoffs, the top plate on {GAP_ABOVE:g} mm ones")
+    print(f"the screen on {SCREEN_GAP:g} mm standoffs, its pins {screen_pin_depth():g} mm into J1's "
+          f"{SCREEN_SOCKET:g} mm socket")
     for piece in pieces:
         px0, py0, px1, py1 = piece.bbox()
         if piece.name in ("top", "bottom"):
