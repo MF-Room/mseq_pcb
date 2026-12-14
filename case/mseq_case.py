@@ -96,8 +96,9 @@ BUTTON_PLUNGER = (4.0, 3.51)  # its plunger: centre height and diameter, TE draw
 SCREEN_PIXELS = (55.0, 27.5)
 SCREEN_MARGIN = 3.0
 SCREEN_GAP = 10.0  # its M3 male-female standoffs, board to module
-# The module's stand-in in the 3D view, approximate: a circuit board this much larger than its
-# holes all round, and black glass over the pixel area plus a border (all 3D view only).
+# The module, approximate: a circuit board this much larger than its holes all round. Nothing on
+# the top plate is engraved over it. Its stand-in in the 3D view is that board with black glass
+# over the pixel area plus a border (these three: 3D view only).
 SCREEN_PCB_MARGIN = 3.0
 SCREEN_PCB_T = 1.6
 SCREEN_BEZEL = 2.0
@@ -112,12 +113,18 @@ LABEL_SCALE = 2.0
 SWITCH_LABEL_SCALE = 1.25  # ON/OFF, RESET, MST/SLV, BOOT, just inside the switch side
 LABEL_INSET = 1.5  # from the panels' inner faces, and from the side panels' edges
 LABEL_GAP = 1.0  # at least this much between two labels, and between a label and a hole
-NAME_SCALE = 1.4  # "MSeq", over the logo, their left edges in line
+NAME_SCALE = 1.4  # "MSeq", after the logo
+NAME_GAP = 3.0  # between the logo and "MSeq"
+# A slide's two labels are joined by a bracket on their far side from the switch's other labels:
+# under them on the side panel, beside them on the top plate. Its gap from the labels, how far its
+# ends turn back towards them, and its line, at the labels' silkscreen size (it scales with them);
+# the line is as thick as the letters' stems.
+BRACKET = (0.4, 0.8, 0.32)
 # The same labels on the outside of the connector and switch sides: one row under the holes, each
 # label under its part, as large as on the top plate or as the row allows (in steps of 0.05).
 SIDE_LABELS = {"connectors": LABEL_SCALE, "switches": SWITCH_LABEL_SCALE}
-# The MF Room logo: in the top plate's corner between the screen and the side opposite the switches,
-# over that corner's screw, and centred on one side panel.
+# The MF Room logo: on the top plate, at the top left with "MSeq" after it, the two centred in the
+# strip between the connector labels and the screen module; and centred on one side panel.
 LOGO = os.path.join(HERE, "..", "res", "mfroom_logo_square.svg")
 LOGO_HEIGHT = 10.0  # on the top plate
 SIDE_LOGO = "long"  # the side opposite the connectors: centred along it, and over the board
@@ -405,6 +412,21 @@ def shapes_bbox(shapes):
     return bbox([p for shape in shapes for loop in shape for p in loop])
 
 
+def bracket(s0, s1, scale, to_xy):
+    """The bracket joining a slide's two labels, as a label's shapes: a line along them from s0 to
+    s1, BRACKET's gap away, its two ends turning back towards them. to_xy maps (s, d) to the
+    drawing, d being the distance from the labels' edge."""
+    gap, reach, line = (v * scale for v in BRACKET)
+    d0, d1 = gap, gap + reach
+    pts = [(s0, d0), (s0 + line, d0), (s0 + line, d1 - line), (s1 - line, d1 - line), (s1 - line, d0), (s1, d0), (s1, d1), (s0, d1)]
+    return [[[to_xy(s, d) for s, d in pts]]]
+
+
+def slide_pairs():
+    """The two labels of each slide."""
+    return [texts for _, _, texts in SWITCHES if len(texts) == 2]
+
+
 def fit_scale(glyphs, row, largest):
     """The largest scale, up to `largest` and in steps of 0.05, at which a row of labels centred at
     these positions keeps LABEL_GAP between neighbours. row: [(position, text)]."""
@@ -541,11 +563,14 @@ class Case:
             Side("short", "the side opposite the switches", 1, iy0 + p, 1, (wx0, ix0), ix0, -1, iy1 - iy0 - 2 * p),
         ]
         self.make_holes()
-        self.panel_boxes, self.side_scales = {}, {}  # filled by panel(): each engraved item's box, the label sizes
+        self.panel_boxes, self.side_scales, self.panel_joined = {}, {}, {}  # filled by panel(): each engraved item's box, the label sizes, the brackets
         sx = sum(x for x, _ in board.screen_holes) / 4
         sy = sum(y for _, y in board.screen_holes) / 4
         w, h = SCREEN_PIXELS[0] / 2 + SCREEN_MARGIN, SCREEN_PIXELS[1] / 2 + SCREEN_MARGIN
         self.screen = (sx - w, sy - h, sx + w, sy + h)
+        hx0, hy0, hx1, hy1 = bbox(board.screen_holes)
+        m = SCREEN_PCB_MARGIN
+        self.screen_module = (hx0 - m, hy0 - m, hx1 + m, hy1 + m)
 
     def side(self, name):
         return next(s for s in self.sides if s.name == name)
@@ -661,17 +686,31 @@ class Case:
 
     def side_labels(self, side, glyphs):
         """A side panel's labels, one list of shapes each: one row under its holes, each label
-        under its part, as large as SIDE_LABELS allows or as the row has room for."""
+        under its part, as large as SIDE_LABELS allows or as the row has room for, and a bracket
+        under each slide's two. Also self.panel_joined[side.name]: the indexes of each bracket and
+        its labels, which may be closer than LABEL_GAP."""
         row = self.spots[side.name]
+        self.panel_joined[side.name] = set()
         if not row:
             return []
+        texts = [t for _, t in row]
+        pairs = [p for p in slide_pairs() if p[0] in texts]
         lowest = min(data[1] if kind == "rect" else data[1] - data[2] / 2 for _, kind, data in self.holes[side.name])
-        height = max(max(y for poly in glyphs[t] for _, y in poly) - min(y for poly in glyphs[t] for _, y in poly) for _, t in row)
+        height = max(max(y for poly in glyphs[t] for _, y in poly) - min(y for poly in glyphs[t] for _, y in poly) for t in texts)
+        if pairs:
+            height += BRACKET[0] + BRACKET[1]
         room = lowest - LABEL_GAP - LABEL_INSET
         scale = min(fit_scale(glyphs, row, SIDE_LABELS[side.name]), math.floor(room / height * 20 + 1e-9) / 20)
         self.side_scales[side.name] = scale
         top = self.panel_xy(0.0, lowest - LABEL_GAP)[1]
-        return [label_at(glyphs, text, u, 0.0, scale, top=top) for u, text in row]
+        placed = [label_at(glyphs, text, u, 0.0, scale, top=top) for u, text in row]
+        for a, b in pairs:
+            i, k = texts.index(a), texts.index(b)
+            (ax0, _, ax1, ay1), (bx0, _, bx1, by1) = shapes_bbox(placed[i]), shapes_bbox(placed[k])
+            edge = max(ay1, by1)
+            placed.append(bracket(min(ax0, bx0), max(ax1, bx1), scale, lambda s, d: (s, edge + d)))
+            self.panel_joined[side.name] |= {frozenset((i, len(placed) - 1)), frozenset((k, len(placed) - 1))}
+        return placed
 
     def labels(self, glyphs):
         """The top plate's engraving."""
@@ -685,24 +724,39 @@ class Case:
         self.connector_scale = fit_scale(glyphs, row, LABEL_SCALE)
         placed += [label_at(glyphs, text, x, 0.0, self.connector_scale, top=iy0 + LABEL_INSET) for x, text in row]
         side = self.side("switches")
+        first = len(placed)
         placed += [label_at(glyphs, text, 0.0, side.along(u), SWITCH_LABEL_SCALE, right=ix1 - LABEL_INSET)
                    for u, text in self.spots["switches"]]
 
-        # The logo in the corner between the screen and the side opposite the switches: centred
-        # across that gap, LABEL_GAP over the corner's screw.
-        row_bottom = max(shapes_bbox(label)[3] for label in placed[:len(row)])
-        sx0, sy0, _, _ = self.screen
+        # Each slide's two labels joined by a bracket on their left, away from the switch side.
+        texts = [t for _, t in self.spots["switches"]]
+        self.label_joined = set()
+        for a, b in slide_pairs():
+            i, k = first + texts.index(a), first + texts.index(b)
+            (ax0, ay0, _, ay1), (bx0, by0, _, by1) = shapes_bbox(placed[i]), shapes_bbox(placed[k])
+            edge = min(ax0, bx0)
+            placed.append(bracket(min(ay0, by0), max(ay1, by1), SWITCH_LABEL_SCALE, lambda s, d: (edge - d, s)))
+            self.label_joined |= {frozenset((i, len(placed) - 1)), frozenset((k, len(placed) - 1))}
+
+        # The logo at the top left, LABEL_INSET from the side, centred in the strip between the
+        # connector labels and the screen module, so nothing is engraved over the screen.
+        top = max(shapes_bbox(label)[3] for label in placed[:len(row)]) + LABEL_GAP
+        bottom = self.screen_module[1] - LABEL_GAP
+        check(LOGO_HEIGHT <= bottom - top,
+              f"the logo is {LOGO_HEIGHT} mm tall, and the connector labels and the screen module leave {bottom - top:.1f} mm")
         logo = load_logo()
         lb = shapes_bbox(logo)
         lw = LOGO_HEIGHT * (lb[2] - lb[0])
-        left, right = ix0 + LABEL_INSET, sx0 - LABEL_GAP
-        check(lw <= right - left, f"the logo needs {lw:.1f} mm between the side and the screen, which leave {right - left:.1f}")
-        _, cy = min(self.board.case_holes, key=lambda p: math.dist(p, (ix0, iy1)))
-        placed.append(logo_at(logo, (left + right) / 2, cy - SCREW_HOLE - LABEL_GAP - LOGO_HEIGHT / 2, LOGO_HEIGHT))
+        placed.append(logo_at(logo, ix0 + LABEL_INSET + lw / 2, (top + bottom) / 2, LOGO_HEIGHT))
 
-        # "MSeq" over the logo, their left edges in line, halfway between the connector labels and
-        # the screen.
-        placed.append(label_at(glyphs, "MSeq", 0.0, (row_bottom + sy0) / 2, NAME_SCALE, left=shapes_bbox(placed[-1])[0]))
+        # "MSeq" NAME_GAP after it, its capitals centred on the logo's hexagon (its largest shape).
+        hexagon = max(placed[-1], key=lambda shape: (lambda b: (b[2] - b[0]) * (b[3] - b[1]))(bbox(shape[0])))
+        _, hy0, _, hy1 = bbox(hexagon[0])
+        name = label_at(glyphs, "MSeq", 0.0, 0.0, NAME_SCALE, left=shapes_bbox(placed[-1])[2] + NAME_GAP)
+        first = min(name, key=lambda shape: bbox(shape[0])[0])  # the M: its top and bottom are the capitals'
+        _, cy0, _, cy1 = bbox(first[0])
+        dy = (hy0 + hy1) / 2 - (cy0 + cy1) / 2
+        placed.append([[[(x, y + dy) for x, y in loop] for loop in shape] for shape in name])
 
         self.label_boxes = [shapes_bbox(label) for label in placed]
         return [shape for label in placed for shape in label]
@@ -767,13 +821,16 @@ class Case:
         def apart(a, b, gap=0.0):
             return a[2] + gap < b[0] or b[2] + gap < a[0] or a[3] + gap < b[1] or b[3] + gap < a[1]
 
-        keep_out = [("the screen", self.screen)]
+        keep_out = [("the screen", self.screen), ("the screen module", self.screen_module)]
         keep_out += [("a slot", (s[0] - 0.5, s[1] - 0.5, s[2] + 0.5, s[3] + 0.5)) for s in map(bbox, panels["top"].loops[1:])]
         keep_out += [("a screw", (x - SCREW_HOLE, y - SCREW_HOLE, x + SCREW_HOLE, y + SCREW_HOLE)) for x, y in self.board.case_holes]
         boxes = self.label_boxes
         for i, a in enumerate(boxes):
-            for b in boxes[i + 1:]:
-                check(apart(a, b, LABEL_GAP), f"two labels are less than {LABEL_GAP} mm apart: {a} {b}")
+            for k, b in enumerate(boxes[i + 1:], i + 1):
+                if frozenset((i, k)) in self.label_joined:  # a bracket and one of its labels
+                    check(apart(a, b), f"a bracket runs into its label: {a} {b}")
+                else:
+                    check(apart(a, b, LABEL_GAP), f"two labels are less than {LABEL_GAP} mm apart: {a} {b}")
             for what, box in keep_out:
                 check(apart(a, box), f"a label runs into {what}: {a}")
             corners = ((a[0], a[1]), (a[2], a[1]), (a[0], a[3]), (a[2], a[3]))
@@ -791,8 +848,11 @@ class Case:
                       f"the engraving runs off {side.title}: {e}")
                 for hole in panel.cutouts():
                     check(apart(e, bbox(hole), gap), f"the engraving on {side.title} runs into a hole: {e}")
-                for f in boxes[i + 1:]:
-                    check(apart(e, f, gap), f"two labels on {side.title} are less than {LABEL_GAP} mm apart: {e} {f}")
+                for k, f in enumerate(boxes[i + 1:], i + 1):
+                    if frozenset((i, k)) in self.panel_joined[side.name]:  # a bracket and one of its labels
+                        check(apart(e, f), f"a bracket on {side.title} runs into its label: {e} {f}")
+                    else:
+                        check(apart(e, f, gap), f"two labels on {side.title} are less than {LABEL_GAP} mm apart: {e} {f}")
         return thinnest
 
 
@@ -1383,12 +1443,12 @@ def case_models(case, pieces):
         z, dia = BUTTON_PLUNGER
         plunger = circle_pts((y0 + y1) / 2, BOARD_TOP + z, dia / 2, 24)
         light.prism([plunger], lambda a, z_, t: k(t, a, z_), face, tip)  # across y and z, along x
-    hx0, hy0, hx1, hy1 = bbox(b.screen_holes)
     for x, y in b.screen_holes:
         solid(standoffs, [circle_pts(x, y, STANDOFF_RADIUS, 6)], BOARD_TOP, BOARD_TOP + SCREEN_GAP)
-    m, z = SCREEN_PCB_MARGIN, BOARD_TOP + SCREEN_GAP
-    box(pcb, hx0 - m, hy0 - m, hx1 + m, hy1 + m, z, z + SCREEN_PCB_T)
-    sx, sy = (hx0 + hx1) / 2, (hy0 + hy1) / 2
+    mx0, my0, mx1, my1 = case.screen_module
+    z = BOARD_TOP + SCREEN_GAP
+    box(pcb, mx0, my0, mx1, my1, z, z + SCREEN_PCB_T)
+    sx, sy = (mx0 + mx1) / 2, (my0 + my1) / 2
     w, h2 = SCREEN_PIXELS[0] / 2 + SCREEN_BEZEL, SCREEN_PIXELS[1] / 2 + SCREEN_BEZEL
     box(dark, sx - w, sy - h2, sx + w, sy + h2, z + SCREEN_PCB_T, z + SCREEN_PCB_T + SCREEN_GLASS_T)
 

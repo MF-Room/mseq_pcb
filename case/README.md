@@ -22,15 +22,20 @@ before the labels moved to the case. On the top plate, the script places:
 - the MIDI and USB labels just inside the connector side, over their sockets. They shrink if two
   sockets are too close for their labels to stay 1 mm apart;
 - the switch labels just inside the switch side, beside their holes: RESET and BOOT centred on
-  theirs, and ON/OFF and SLV/MST at the two ends of each slide's hole;
-- the logo in the corner between the screen and the side opposite the switches, over that
-  corner's screw;
-- "MSeq" over the logo, their left edges in line, halfway between the connector labels and the
-  screen.
+  theirs, and ON/OFF and SLV/MST at the two ends of each slide's hole, with a bracket on their
+  left joining the two;
+- the logo at the top left, 1.5 mm in from the side, and "MSeq" 3 mm after it, its capitals
+  level with the logo's hexagon. The two are centred in the strip between the connector labels
+  and the screen module, so nothing engraved sits over the screen. The module's outline is taken
+  as 3 mm round its holes (`SCREEN_PCB_MARGIN`).
 
 On the connector and switch sides, the same labels sit in one row under the holes, each under
-its socket or switch, and a slide's two at the ends of its hole. They are as large as on the top
-plate when there's room: the row has to fit under the lowest hole, with neighbours 1 mm apart.
+its socket or switch, and a slide's two at the ends of its hole, joined by a bracket underneath.
+They are as large as on the top plate when there's room: the row and the brackets have to fit
+under the lowest hole, with neighbours 1 mm apart.
+
+The brackets show which two labels belong to the same slide switch. They are drawn with the
+labels' stroke and scale with them (`BRACKET`).
 
 The logo comes from `../res/mfroom_logo_square.svg`. On the side opposite the connectors, it is
 centred along the panel and over the board.
@@ -43,9 +48,10 @@ It also checks the result:
 - a slot for every tab;
 - the standoffs clear of the sides, and the parts under the top plate;
 - on the top plate, labels at least 1 mm apart, and clear of the slots, the screws and the
-  screen;
+  screen module;
 - on the side panels, the engraving at least 1.5 mm inside the edges, and 1 mm clear of the
-  holes and of each other.
+  holes and of each other;
+- each bracket clear of its own two labels, and 1 mm from everything else.
 
 ```sh
 python3 case/mseq_case.py  # Python 3, no packages: writes case/out/
