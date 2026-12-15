@@ -18,32 +18,17 @@ KiCad 10 hardware design for the MSeq board, which runs
 - Controls: MASTER/SLAVE sync switch, RESET and BOOT buttons
 - Headers: 10-pin SWD/JTAG (1.27 mm), 4-pin I2C header for a display
 - LEDs: power, MIDI activity
-- Board: 2 layers, 114.7 × 69.6 mm, 1.6 mm FR-4, blue solder mask with white silkscreen (choose
-  blue on the JLCPCB order), all parts on the top side, made for JLCPCB assembly
+- Board: 2 layers, 114.7 × 69.6 mm, 1.6 mm FR-4
 - Case: laser-cut 3 mm acrylic, generated from the board file: see [case/](case/)
 
 ## 3D models
 
-KiCad's 3D library has no model for 5 of the board's parts. `fps/mseq_lib_3d.py` draws them,
-simplified, from their makers' drawings into `fps/mseq_lib.3dshapes/`:
+`fps/mseq_lib_3d.py` draws the 5 parts KiCad has no model for (the MIDI sockets, the RESET and
+BOOT buttons, the STM32, the CP2102N and the USB-C socket) into `fps/mseq_lib.3dshapes/`. Rerun
+it after changing a size: `python3 fps/mseq_lib_3d.py`.
 
-| Part | Footprint | Named by |
-|---|---|---|
-| MIDI sockets, DIN-504 | `mseq_lib:DIN-504` | the footprint |
-| RESET and BOOT buttons, TE 1825027-5 | `mseq_lib:SW2_1825027-A_TEC` | the footprint |
-| U4, STM32F413CHU6 | KiCad's `QFN-48-1EP_7x7mm_P0.5mm_EP5.6x5.6mm` | the board's copy |
-| U5, CP2102N | KiCad's `SiliconLabs_QFN-20-1EP_3x3mm_P0.5mm_EP1.8x1.8mm` | the board's copy |
-| USB1, HRO TYPE-C-31-M-12 | KiCad's `USB_C_Receptacle_HRO_TYPE-C-31-M-12` | the board's copy |
-
-KiCad's footprints for the last 3 name models its library doesn't have, so only the board's copies
-name the drawn ones. In Tools > Update Footprints from Library, untick "Update/reset 3D models",
-or those 3 lose their models.
-
-After changing a size in the script, rerun it:
-
-```sh
-python3 fps/mseq_lib_3d.py  # Python 3, no packages
-```
+The last 3 use KiCad's own footprints, so only the board's copies point to these models: in
+Tools > Update Footprints from Library, untick "Update/reset 3D models".
 
 ## Related repositories
 

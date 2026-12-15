@@ -158,10 +158,10 @@ z is the height above the bottom plate.
 
 | Part | Source |
 |---|---|
-| MIDI socket: 19.5 mm tall, Ø14 opening centred 10 mm above the board | DIN-504 drawing (LCSC C23689428) |
+| MIDI socket: 19.5 mm tall, Ø14 opening centred 10 mm above the board | Haoyu DIN-504 drawing |
 | MIDI plug: moulded body about Ø16, with about 8 mm of metal sleeve past it | ESI's photo of the MIDIMATE eX, measured against the standard 13.2 mm sleeve |
 | Button: case 7.0 mm tall, plunger Ø3.51 centred 4.0 mm above the board | TE customer drawing C-1825027 |
-| J1, the screen's socket: 8.5 mm tall | XFCN PM254V-11-04-H85 (LCSC C541851) |
+| J1, the screen's socket: 8.5 mm tall | XFCN PM254V-11-04-H85 |
 | Slide actuator: 1.6 to 3.6 mm above the board | KiCad's 3D model of the C&K OS102011MA1Q |
 
 ## Cutting
