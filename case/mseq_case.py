@@ -95,7 +95,7 @@ BUTTON_PLUNGER = (4.0, 3.51)  # its plunger: centre height and diameter, TE draw
 # plate. Its pixel area, plus a margin, is kept free of engraving.
 SCREEN_PIXELS = (55.0, 27.5)
 SCREEN_MARGIN = 3.0
-SCREEN_GAP = 12.0  # its M3 male-female standoffs, board to module
+SCREEN_GAP = 12.0  # its M3 female-female standoffs, board to module, screwed at both ends
 # It plugs into J1, an 8.5 mm female socket (XFCN PM254V-11-04-H85, LCSC C541851), with a classic
 # male header soldered under the module: 2.5 mm of plastic, and 6 mm of pin below it. The plastic
 # must clear the socket, so the screws press the module onto its standoffs, and the pins must go
@@ -112,7 +112,6 @@ SCREEN_PCB_T = 1.6
 SCREEN_BEZEL = 2.0
 SCREEN_GLASS_T = 1.5
 SCREW_HEAD = (5.5, 2.0)  # M3 screw head: diameter, height (3D view only)
-NUT_HEIGHT = 2.4  # M3 nut, 5.5 mm across flats like the standoffs (3D view only)
 
 # Engraving: the outlines in labels.json (Geist Bold, upright and centred), at the size the board's
 # silkscreen had them: 1.5 mm text, and 4 mm for "MSeq". These scale them.
@@ -1448,16 +1447,16 @@ def case_models(case, pieces):
         solid(screws, [circle_pts(x, y, d / 2, 24)], -SHEET - h, -SHEET)
         solid(top_screws, [circle_pts(x, y, d / 2, 24)], INSIDE + SHEET, INSIDE + SHEET + h)
 
-    # The screen module on its standoffs, nutted under the board, with its 4 screws on top: the
+    # The screen module on its standoffs, screwed under the board and on top of the module: the
     # board's parts carry their own models.
     glass, pcb = Mesh(BLACK, "screen glass"), Mesh(BLUE_PCB, "screen module")
-    nuts, screen_screws = Mesh(STEEL, "nut"), Mesh(STEEL, "screen screw")
+    screen_screws = Mesh(STEEL, "screen screw")
     mx0, my0, mx1, my1 = case.screen_module
     z = BOARD_TOP + SCREEN_GAP
     for x, y in b.screen_holes:
         hexagon = circle_pts(x, y, STANDOFF_RADIUS, 6)
         solid(standoffs, [hexagon], BOARD_TOP, z)
-        solid(nuts, [hexagon], GAP_BELOW - NUT_HEIGHT, GAP_BELOW)
+        solid(screws, [circle_pts(x, y, d / 2, 24)], GAP_BELOW - h, GAP_BELOW)
         solid(screen_screws, [circle_pts(x, y, d / 2, 24)], z + SCREEN_PCB_T, z + SCREEN_PCB_T + h)
     box(pcb, mx0, my0, mx1, my1, z, z + SCREEN_PCB_T)
     sx, sy = (mx0 + mx1) / 2, (my0 + my1) / 2
@@ -1475,7 +1474,7 @@ def case_models(case, pieces):
         box(pins, x - PIN / 2, y - PIN / 2, x + PIN / 2, y + PIN / 2, z - plastic - pin, z + 3.0)
 
     return {
-        "case_body.wrl": [body, side_engraving, standoffs, nuts, screws],
+        "case_body.wrl": [body, side_engraving, standoffs, screws],
         "case_top.wrl": [top, top_engraving, top_screws],
         "stand_ins.wrl": [glass, pcb, screen_screws, header, pins],
     }, (cx, cy)
