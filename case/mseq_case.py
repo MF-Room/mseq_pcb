@@ -115,10 +115,10 @@ SCREW_HEAD = (5.5, 2.0)  # M3 screw head: diameter, height (3D view only)
 
 # Engraving: the outlines in labels.json (Geist Bold, upright and centred), at the size the board's
 # silkscreen had them: 1.5 mm text, and 4 mm for "MSeq". These scale them.
-# MIDI and USB labels, just inside the connector side: at most this, and less when two sockets are
-# too close for their labels to keep LABEL_GAP (in steps of 0.05)
-LABEL_SCALE = 2.0
-SWITCH_LABEL_SCALE = 1.25  # ON/OFF, RESET, MST/SLV, BOOT, just inside the switch side
+# Every label, the connectors' and the switches', on the top plate and on the sides: this size,
+# the largest that fits under the switch side's holes, so they all match. Less only where two
+# labels would come closer than LABEL_GAP, or a side has no room (in steps of 0.05).
+LABEL_SCALE = 1.2
 LABEL_INSET = 1.5  # from the panels' inner faces, and from the side panels' edges
 LABEL_GAP = 1.0  # at least this much between two labels, and between a label and a hole
 NAME_SCALE = 1.4  # "MSeq", after the logo
@@ -128,9 +128,6 @@ NAME_GAP = 3.0  # between the logo and "MSeq"
 # ends turn back towards them, and its line, at the labels' silkscreen size (it scales with them);
 # the line is as thick as the letters' stems.
 BRACKET = (0.4, 0.8, 0.32)
-# The same labels on the outside of the connector and switch sides: one row under the holes, each
-# label under its part, as large as on the top plate or as the row allows (in steps of 0.05).
-SIDE_LABELS = {"connectors": LABEL_SCALE, "switches": SWITCH_LABEL_SCALE}
 # The MF Room logo: on the top plate, at the top left with "MSeq" after it, the two centred in the
 # strip between the connector labels and the screen module; and centred on one side panel.
 LOGO = os.path.join(HERE, "..", "res", "mfroom_logo_square.svg")
@@ -701,7 +698,7 @@ class Case:
 
     def side_labels(self, side, glyphs):
         """A side panel's labels, one list of shapes each: one row under its holes, each label
-        under its part, as large as SIDE_LABELS allows or as the row has room for, and a bracket
+        under its part, at LABEL_SCALE or as large as the row has room for, and a bracket
         under each slide's two. Also self.panel_joined[side.name]: the indexes of each bracket and
         its labels, which may be closer than LABEL_GAP."""
         row = self.spots[side.name]
@@ -715,7 +712,7 @@ class Case:
         if pairs:
             height += BRACKET[0] + BRACKET[1]
         room = lowest - LABEL_GAP - LABEL_INSET
-        scale = min(fit_scale(glyphs, row, SIDE_LABELS[side.name]), math.floor(room / height * 20 + 1e-9) / 20)
+        scale = min(fit_scale(glyphs, row, LABEL_SCALE), math.floor(room / height * 20 + 1e-9) / 20)
         self.side_scales[side.name] = scale
         top = self.panel_xy(0.0, lowest - LABEL_GAP)[1]
         placed = [label_at(glyphs, text, u, 0.0, scale, top=top) for u, text in row]
@@ -733,24 +730,29 @@ class Case:
         ix0, iy0, ix1, iy1 = self.inner
         placed = []
 
-        # The connector labels, each centred over its socket: as large as LABEL_SCALE, or as the
+        # The connector labels, each centred over its socket: at LABEL_SCALE, or as large as the
         # closest two allow.
         row = [(fps[ref].x, text) for ref, text in DINS] + [(fps["USB1"].x, "USB")]
         self.connector_scale = fit_scale(glyphs, row, LABEL_SCALE)
         placed += [label_at(glyphs, text, x, 0.0, self.connector_scale, top=iy0 + LABEL_INSET) for x, text in row]
         side = self.side("switches")
+        spots = self.spots["switches"]
         first = len(placed)
-        placed += [label_at(glyphs, text, 0.0, side.along(u), SWITCH_LABEL_SCALE, right=ix1 - LABEL_INSET)
-                   for u, text in self.spots["switches"]]
+        placed += [label_at(glyphs, text, 0.0, side.along(u), LABEL_SCALE, right=ix1 - LABEL_INSET)
+                   for u, text in spots]
 
-        # Each slide's two labels joined by a bracket on their left, away from the switch side.
-        texts = [t for _, t in self.spots["switches"]]
+        # Each slide's two labels share the left edge of the wider one, and a bracket on that edge,
+        # away from the switch side, joins them.
+        texts = [t for _, t in spots]
         self.label_joined = set()
         for a, b in slide_pairs():
             i, k = first + texts.index(a), first + texts.index(b)
-            (ax0, ay0, _, ay1), (bx0, by0, _, by1) = shapes_bbox(placed[i]), shapes_bbox(placed[k])
-            edge = min(ax0, bx0)
-            placed.append(bracket(min(ay0, by0), max(ay1, by1), SWITCH_LABEL_SCALE, lambda s, d: (edge - d, s)))
+            edge = min(shapes_bbox(placed[i])[0], shapes_bbox(placed[k])[0])
+            for j in (i, k):
+                u, text = spots[j - first]
+                placed[j] = label_at(glyphs, text, 0.0, side.along(u), LABEL_SCALE, left=edge)
+            (_, ay0, _, ay1), (_, by0, _, by1) = shapes_bbox(placed[i]), shapes_bbox(placed[k])
+            placed.append(bracket(min(ay0, by0), max(ay1, by1), LABEL_SCALE, lambda s, d: (edge - d, s)))
             self.label_joined |= {frozenset((i, len(placed) - 1)), frozenset((k, len(placed) - 1))}
 
         # The logo at the top left, LABEL_INSET from the side, centred in the strip between the
