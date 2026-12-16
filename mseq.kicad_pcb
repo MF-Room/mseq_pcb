@@ -1632,7 +1632,7 @@
 				)
 			)
 		)
-		(property "voltage rating" "25"
+		(property "voltage rating" "50"
 			(at 0 0 270)
 			(unlocked yes)
 			(layer "F.Fab")
@@ -1645,7 +1645,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C1761"
+		(property "LCSC" "C28323"
 			(at 0 0 270)
 			(unlocked yes)
 			(layer "F.Fab")
@@ -1658,7 +1658,7 @@
 				)
 			)
 		)
-		(property "MPN" "CL21F105ZAFNNNE"
+		(property "MPN" "CL21B105KBFNNNE"
 			(at 0 0 270)
 			(unlocked yes)
 			(layer "F.Fab")
