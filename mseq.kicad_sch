@@ -22824,7 +22824,7 @@
 				)
 			)
 		)
-		(property "MPN" "CRCW0603330RJNEA"
+		(property "MPN" "0603WAF3300T5E"
 			(at 80.01 29.21 0)
 			(hide yes)
 			(show_name no)
@@ -22835,7 +22835,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C844777"
+		(property "LCSC" "C23138"
 			(at 80.01 29.21 0)
 			(hide yes)
 			(show_name no)
@@ -23246,7 +23246,7 @@
 				)
 			)
 		)
-		(property "MPN" "CRCW0603330RJNEA"
+		(property "MPN" "0603WAF3300T5E"
 			(at 80.01 68.58 0)
 			(hide yes)
 			(show_name no)
@@ -23257,7 +23257,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C844777"
+		(property "LCSC" "C23138"
 			(at 80.01 68.58 0)
 			(hide yes)
 			(show_name no)

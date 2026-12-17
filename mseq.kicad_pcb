@@ -10439,7 +10439,7 @@
 				)
 			)
 		)
-		(property "MPN" "CRCW0603330RJNEA"
+		(property "MPN" "0603WAF3300T5E"
 			(at 0 0 90)
 			(unlocked yes)
 			(layer "F.Fab")
@@ -10452,7 +10452,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C844777"
+		(property "LCSC" "C23138"
 			(at 0 0 90)
 			(unlocked yes)
 			(layer "F.Fab")
@@ -16699,7 +16699,7 @@
 				)
 			)
 		)
-		(property "MPN" "CRCW0603330RJNEA"
+		(property "MPN" "0603WAF3300T5E"
 			(at 0 0 90)
 			(unlocked yes)
 			(layer "F.Fab")
@@ -16712,7 +16712,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C844777"
+		(property "LCSC" "C23138"
 			(at 0 0 90)
 			(unlocked yes)
 			(layer "F.Fab")
