@@ -9405,12 +9405,12 @@
 		(uuid "75c10d28-e47a-4d46-8199-0b8416dfa2d2")
 	)
 	(no_connect
-		(at 265.43 138.43)
-		(uuid "77aa96c8-d1ed-4e4f-a0ad-9d2ca8c1178d")
-	)
-	(no_connect
 		(at 300.99 100.33)
 		(uuid "7aee2962-1908-4870-9bfc-707e91dd4b08")
+	)
+	(no_connect
+		(at 300.99 107.95)
+		(uuid "7d7fce9a-4b6c-4212-bd65-faa0e1571071")
 	)
 	(no_connect
 		(at 99.06 233.68)
@@ -12852,16 +12852,6 @@
 	)
 	(wire
 		(pts
-			(xy 300.99 107.95) (xy 306.07 107.95)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "f0a2c27d-7e72-4d78-89fa-20252a6b69d1")
-	)
-	(wire
-		(pts
 			(xy 191.77 250.19) (xy 191.77 236.22)
 		)
 		(stroke
@@ -13009,6 +12999,16 @@
 			(type default)
 		)
 		(uuid "fa73f4d3-2b25-49f3-9dee-52e579e35e63")
+	)
+	(wire
+		(pts
+			(xy 251.46 138.43) (xy 265.43 138.43)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "facb2417-3b4e-4738-82ae-d78c0d508fb7")
 	)
 	(wire
 		(pts
@@ -13420,6 +13420,16 @@
 		)
 		(uuid "63c47055-4a89-4f8b-b82a-d1eba33f5f57")
 	)
+	(label "HOST_EN"
+		(at 251.46 138.43 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "65f21575-35c6-4c84-a07f-55162fd046de")
+	)
 	(label "D-"
 		(at 71.12 245.11 0)
 		(effects
@@ -13479,16 +13489,6 @@
 			(justify right bottom)
 		)
 		(uuid "75e29b37-9950-4167-bb56-17ab24d63b7a")
-	)
-	(label "HOST_EN"
-		(at 306.07 107.95 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "7a1ceaea-3016-45f9-8731-158e650bfeb5")
 	)
 	(label "B3"
 		(at 92.71 34.29 180)
