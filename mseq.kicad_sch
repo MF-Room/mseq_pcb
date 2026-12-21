@@ -26476,7 +26476,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Capacitor_SMD:C_1206_3216Metric"
+		(property "Footprint" "Capacitor_SMD:C_0805_2012Metric"
 			(at 18.7452 190.5 0)
 			(hide yes)
 			(show_name no)
@@ -26509,7 +26509,7 @@
 				)
 			)
 		)
-		(property "MPN" "CL31B106KAHNNNE"
+		(property "MPN" "CL21A106KAYNNNE"
 			(at 17.78 186.69 0)
 			(hide yes)
 			(show_name no)
@@ -26520,7 +26520,7 @@
 				)
 			)
 		)
-		(property "Voltage" "50"
+		(property "Voltage" "25"
 			(at 17.78 186.69 0)
 			(hide yes)
 			(show_name no)
@@ -26531,7 +26531,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C14860"
+		(property "LCSC" "C15850"
 			(at 17.78 186.69 0)
 			(hide yes)
 			(show_name no)
@@ -31203,7 +31203,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Capacitor_SMD:C_1206_3216Metric"
+		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
 			(at 263.8552 165.1 0)
 			(hide yes)
 			(show_name no)
@@ -31236,7 +31236,7 @@
 				)
 			)
 		)
-		(property "MPN" "CL31B475KAHNNNE"
+		(property "MPN" "CL10A475KO8NNNC"
 			(at 262.89 161.29 0)
 			(hide yes)
 			(show_name no)
@@ -31247,7 +31247,7 @@
 				)
 			)
 		)
-		(property "Voltage" "25"
+		(property "Voltage" "16"
 			(at 262.89 161.29 0)
 			(hide yes)
 			(show_name no)
@@ -31258,7 +31258,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C1872"
+		(property "LCSC" "C19666"
 			(at 262.89 161.29 0)
 			(hide yes)
 			(show_name no)
