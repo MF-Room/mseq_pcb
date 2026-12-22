@@ -69,6 +69,9 @@ USB_HEIGHT = 3.2  # HRO TYPE-C-31-M-12: about 3.2 mm tall; its opening is centre
 USB_PLUG = (12.35, 6.5)  # the largest USB-C plug body the USB Type-C spec recommends (width, height)
 USB_HOLE = (13.5, 8.0)  # in the panel: room for that plug body, and more up and down
 USB_RADIUS = 0.75
+# The USB-C sockets, and their engraved labels: USB1 powers the board and talks to a computer, USB2
+# is the host port a USB MIDI keyboard or controller plugs into.
+USBS = [("USB1", "USB"), ("USB2", "USB MIDI")]
 
 # Parts that reach past a panel's inner face, by footprint: the height range above the board of
 # what crosses it. The x/y extent comes from the footprint's fabrication outline.
@@ -142,7 +145,7 @@ COPY_NAME = "mseq_in_case"  # the copy of the project with the case in it, in OU
 CUT = "#ff0000"  # cut: red hairline
 ENGRAVE = "#000000"  # engrave: black fill
 SPACING = 4.0  # between the pieces on the sheet
-SHEET_WIDTH = 280.0  # the widest row of pieces on the sheet
+SHEET_WIDTH = 285.0  # the widest row of pieces on the sheet: the two plates side by side
 
 
 class CheckFailed(Exception):
@@ -608,15 +611,17 @@ class Case:
             self.spots["connectors"].append((u, label))
         r = DIN_HOLE / 2
         self.holes["connectors"].append(("MIDI slot", "rect", (min(us) - r, z - r, max(us) + r, z + r, r)))
-        usb = fps["USB1"]
-        uc, zc = conn.u((usb.courtyard[0] + usb.courtyard[2]) / 2), BOARD_TOP + USB_HEIGHT / 2
-        self.spots["connectors"].append((uc, "USB"))
-        w, h = USB_HOLE
-        self.holes["connectors"].append(("USB-C", "rect", (uc - w / 2, zc - h / 2, uc + w / 2, zc + h / 2, USB_RADIUS)))
-        w, h = USB_PLUG
-        self.access.append(("USB-C plug", conn, "rect", (uc - w / 2, zc - h / 2, uc + w / 2, zc + h / 2), c))
-        u0, u1 = sorted((conn.u(usb.courtyard[0]), conn.u(usb.courtyard[2])))
-        self.access.append(("USB-C", conn, "rect", (u0, BOARD_TOP, u1, BOARD_TOP + USB_HEIGHT), c))
+        for ref, label in USBS:
+            usb = fps[ref]
+            uc, zc = conn.u((usb.courtyard[0] + usb.courtyard[2]) / 2), BOARD_TOP + USB_HEIGHT / 2
+            self.spots["connectors"].append((uc, label))
+            w, h = USB_HOLE
+            self.holes["connectors"].append((f"{ref} USB-C", "rect",
+                                             (uc - w / 2, zc - h / 2, uc + w / 2, zc + h / 2, USB_RADIUS)))
+            w, h = USB_PLUG
+            self.access.append((f"{ref} USB-C plug", conn, "rect", (uc - w / 2, zc - h / 2, uc + w / 2, zc + h / 2), c))
+            u0, u1 = sorted((conn.u(usb.courtyard[0]), conn.u(usb.courtyard[2])))
+            self.access.append((f"{ref} USB-C", conn, "rect", (u0, BOARD_TOP, u1, BOARD_TOP + USB_HEIGHT), c))
 
         for ref, fp in sorted(fps.items()):
             for side in self.sides:
@@ -732,7 +737,7 @@ class Case:
 
         # The connector labels, each centred over its socket: at LABEL_SCALE, or as large as the
         # closest two allow.
-        row = [(fps[ref].x, text) for ref, text in DINS] + [(fps["USB1"].x, "USB")]
+        row = [(fps[ref].x, text) for ref, text in DINS + USBS]
         self.connector_scale = fit_scale(glyphs, row, LABEL_SCALE)
         placed += [label_at(glyphs, text, x, 0.0, self.connector_scale, top=iy0 + LABEL_INSET) for x, text in row]
         side = self.side("switches")
@@ -1038,10 +1043,11 @@ def side_view(case, pieces, side, ox, oy, s, label_size):
             cx, cy = pt(u, BOARD_TOP + DIN_CENTRE)
             out.append(f'<circle cx="{fmt(cx)}" cy="{fmt(cy)}" r="{fmt(DIN_OPENING / 2 * s)}" fill="#777"/>')
             under(u, label)
-        usb = b.footprints["USB1"]
-        u0, u1 = side.u(usb.courtyard[0]), side.u(usb.courtyard[2])
-        box(u0, BOARD_TOP, u1, BOARD_TOP + USB_HEIGHT, "#333")
-        under((u0 + u1) / 2, "USB-C")
+        for ref, _ in USBS:
+            usb = b.footprints[ref]
+            u0, u1 = side.u(usb.courtyard[0]), side.u(usb.courtyard[2])
+            box(u0, BOARD_TOP, u1, BOARD_TOP + USB_HEIGHT, "#333")
+            under((u0 + u1) / 2, "USB-C")
     if side.name == "switches":
         for ref, label, _ in SWITCHES:
             fp = b.footprints[ref]
@@ -1072,13 +1078,15 @@ def print_check(case, pieces):
     plates = [(next(p for p in pieces if p.name == n), t) for n, t in (("top", "Top plate, seen from above"), ("bottom", "Bottom plate, seen from above"))]
     x0, y0, x1, y1 = plates[0][0].bbox()
     w, h = x1 - x0, y1 - y0
+    gap = (297 - 2 * w) / 3  # the two plates spread evenly across the page
+    check(gap >= 5, f"the print check's two plates don't fit side by side on A4: {gap:.1f} mm between them")
     body = ['<rect width="297" height="210" fill="#fff"/>']
     body.append(text_svg(12, 12, "MSeq case: print at 100 %, then lay it on the board", 6, weight="bold"))
     for i, (piece, label) in enumerate(plates):
-        dx, dy = 12 + i * (w + 18) - x0, 30 - y0
+        dx, dy = gap + i * (w + gap) - x0, 30 - y0
         body += board_overlay(case, dx, dy)
         body += piece_svg(piece, dx, dy, stroke=0.2)
-        body.append(text_svg(12 + i * (w + 18), 25, label, 4.5))
+        body.append(text_svg(gap + i * (w + gap), 25, label, 4.5))
     x, y = 12.0, 30 + h + 14
     for name, label in (("connectors", "The connector side, as you face it"), ("switches", "The switch side, as you face it")):
         lines, vw, _ = side_view(case, pieces, case.side(name), x, y, 1.0, 2.5)
