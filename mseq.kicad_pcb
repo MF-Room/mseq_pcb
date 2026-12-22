@@ -14503,7 +14503,7 @@
 			(uuid "913ede1b-2bff-4d68-9abd-393ba89424da")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Connector_USB.3dshapes/USB_C_Receptacle_HRO_TYPE-C-31-M-12.step"
+		(model "${KIPRJMOD}/fps/mseq_lib.3dshapes/USB_C_Receptacle_HRO_TYPE-C-31-M-12.step"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -15378,7 +15378,7 @@
 			(uuid "2ce8e65d-e1ef-4f69-a580-736bf14a26bd")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Package_SON.3dshapes/WSON-12-1EP_3x2mm_P0.5mm_EP1x2.65.step"
+		(model "${KIPRJMOD}/fps/mseq_lib.3dshapes/WSON-12-1EP_3x2mm_P0.5mm_EP1x2.65.step"
 			(offset
 				(xyz 0 0 0)
 			)

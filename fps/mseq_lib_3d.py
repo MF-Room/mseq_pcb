@@ -2,14 +2,16 @@
 """Draw the 3D models of the board's parts that KiCad's 3D library has none for:
 - the MIDI sockets (footprint mseq_lib:DIN-504) and the RESET and BOOT buttons
   (mseq_lib:SW2_1825027-A_TEC), the project's own footprints;
-- the STM32F413 (U4), the CP2102N (U5) and the USB-C socket (USB1). Their KiCad footprints name a
-  model that KiCad's library doesn't have; the board's copies of them name these instead.
+- the STM32F413 (U4), the CP2102N (U5), the TPS25821 (U9) and the USB-C sockets (USB1, USB2).
+  Their KiCad footprints name a model that KiCad's library doesn't have; the board's copies of them
+  name these instead.
 
 Each is drawn from its maker's drawing, simplified to blocks, cylinders and pins:
 - the DIN-504, from Haoyu's drawing "DIN SOCKET, DIN-504" (rev A), the datasheet of LCSC C23689428;
 - TE's 1825027-5, sold as FSMRA2JH, from TE's customer drawing C-1825027 (rev G4);
 - the STM32F413CHU6, from ST's datasheet DocID029162 (rev 6): UFQFPN48, table 105;
 - the CP2102N-A02-GQFN20, from Silicon Labs' datasheet (rev 1.5): QFN20, table 8.1;
+- the TPS25821DSS, from TI's datasheet SLVSE24C: WSON-12, drawing DSS0012B;
 - HRO's TYPE-C-31-M-12, from HRO's drawing (2020-12-08), the datasheet of LCSC C165948.
 The pins sit on the pads of the footprint's first copy on the board. The sizes the case also needs
 (`DIN_*`, `BUTTON_*`) come from case/mseq_case.py, which also writes the files.
@@ -85,6 +87,13 @@ QFNS = {
     "Package_DFN_QFN:SiliconLabs_QFN-20-1EP_3x3mm_P0.5mm_EP1.8x1.8mm": (3.0, 0.75, 0.25, 0.40, 0.20, (0.5, 0.3)),
 }
 QFN_CORNER = 0.30  # the CP2102N's 4 corner pads, under the body: their side (c)
+# The TPS25821's WSON-12, terminals on its two long sides, by footprint: the body's width across
+# the two rows and length along them, its height (0.8 max; the typical assumed), the terminals'
+# width (b), length under the body (L) and thickness (A3), and the pin-1 dot's inset from the
+# corner and diameter (assumed).
+SONS = {
+    "Package_SON:WSON-12-1EP_3x2mm_P0.5mm_EP1x2.65": ((2.0, 3.0), 0.75, 0.25, 0.30, 0.20, (0.4, 0.3)),
+}
 PROUD = 0.02  # the terminals show this much past the body's sides, so a viewer draws them
 
 # HRO TYPE-C-31-M-12. Its opening looks towards +y, and the shell is centred on the footprint's
@@ -234,6 +243,23 @@ def qfn(footprint):
     return [body, metal, mark]
 
 
+def son(footprint):
+    (width, length), height, b, lead, thick, (inset, dot) = SONS[footprint]
+    hx, hy = width / 2, length / 2
+    body, metal, mark = Mesh(BLACK, "body"), Mesh(TIN, "terminal"), Mesh(MARK, "pin 1")
+    box(body, -hx, -hy, 0.0, hx, hy, height, "body")
+    p = pads(footprint)
+    for n, (x, y) in p:
+        if not n or abs(x) < hx / 2:  # the paste openings, the exposed pad
+            continue
+        box(metal, math.copysign(hx + PROUD, x), y - b / 2, 0.0, math.copysign(hx - lead, x), y + b / 2, thick,
+            "terminal")
+    x1, y1 = dict(p)["1"]
+    centre = (math.copysign(hx - inset, x1), math.copysign(hy - inset, y1))
+    upright(mark, [circle_pts(*centre, dot / 2, 24)], height, height + 0.01, "pin 1")
+    return [body, metal, mark]
+
+
 def usb_c(footprint):
     width, height, length = USB_SHELL
     gap_w, gap_h = USB_OPENING
@@ -268,6 +294,7 @@ MODELS = {
     "mseq_lib:SW2_1825027-A_TEC": button,
     "Package_DFN_QFN:QFN-48-1EP_7x7mm_P0.5mm_EP5.6x5.6mm": qfn,
     "Package_DFN_QFN:SiliconLabs_QFN-20-1EP_3x3mm_P0.5mm_EP1.8x1.8mm": qfn,
+    "Package_SON:WSON-12-1EP_3x2mm_P0.5mm_EP1x2.65": son,
     "Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12": usb_c,
 }
 

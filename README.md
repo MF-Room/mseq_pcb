@@ -23,11 +23,11 @@ KiCad 10 hardware design for the MSeq board, which runs
 
 ## 3D models
 
-KiCad has no 3D model for 5 of the board's parts (the MIDI sockets, the RESET and BOOT buttons,
-the STM32, the CP2102N and the USB-C socket), so `fps/mseq_lib_3d.py` draws them.
+KiCad has no 3D model for 6 of the board's parts (the MIDI sockets, the RESET and BOOT buttons,
+the STM32, the CP2102N, the TPS25821 and the USB-C sockets), so `fps/mseq_lib_3d.py` draws them.
 
 If you use Tools > Update Footprints from Library, untick "Update/reset 3D models", or the STM32,
-the CP2102N and the USB-C socket lose their 3D models.
+the CP2102N, the TPS25821 and the USB-C sockets lose their 3D models.
 
 ## Related repositories
 
