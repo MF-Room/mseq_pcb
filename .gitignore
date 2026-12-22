@@ -81,3 +81,6 @@ case/out/3d/
 # KiCad's local history, and Python's bytecode
 .history/
 __pycache__/
+
+# The renders of case/render.py: downloaded models, glTF, frames and pictures
+case/.render/
