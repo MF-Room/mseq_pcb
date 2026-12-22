@@ -5,7 +5,7 @@ by the board's standoffs, and 4 sides whose tabs sit in slots in the plates. The
 connectors and switches, "MSeq" and the MF Room logo are engraved on the top plate and the sides.
 The screen shows through the top plate.
 
-Outside, it measures 127.7 × 82.6 × 38.6 mm.
+Outside, it measures 135.7 × 82.6 × 38.6 mm.
 
 ![The connector side, the switch side and the side opposite the connectors as you face them, and the top plate over the board](out/preview.svg)
 
@@ -25,7 +25,7 @@ script, each with a comment.
 
 | File | What |
 |---|---|
-| `out/sheet.svg`, `out/sheet.dxf` | All 6 pieces on one 267 × 175 mm sheet |
+| `out/sheet.svg`, `out/sheet.dxf` | All 6 pieces on one 283 × 175 mm sheet |
 | `out/top.svg`, `out/bottom.svg`, `out/side_*.svg` | One piece each |
 | `out/print_check.svg` | The plates and sides at 1:1 on A4, to check against the board |
 

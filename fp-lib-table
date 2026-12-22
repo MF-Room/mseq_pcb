@@ -15,6 +15,7 @@
 	(lib (name "Package_DFN_QFN") (type "KiCad") (uri "${KICAD10_FOOTPRINT_DIR}/Package_DFN_QFN.pretty") (options "") (descr ""))
 	(lib (name "Package_DIP") (type "KiCad") (uri "${KICAD10_FOOTPRINT_DIR}/Package_DIP.pretty") (options "") (descr ""))
 	(lib (name "Package_SO") (type "KiCad") (uri "${KICAD10_FOOTPRINT_DIR}/Package_SO.pretty") (options "") (descr ""))
+	(lib (name "Package_SON") (type "KiCad") (uri "${KICAD10_FOOTPRINT_DIR}/Package_SON.pretty") (options "") (descr ""))
 	(lib (name "Package_TO_SOT_SMD") (type "KiCad") (uri "${KICAD10_FOOTPRINT_DIR}/Package_TO_SOT_SMD.pretty") (options "") (descr ""))
 	(lib (name "Resistor_SMD") (type "KiCad") (uri "${KICAD10_FOOTPRINT_DIR}/Resistor_SMD.pretty") (options "") (descr ""))
 )
