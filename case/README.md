@@ -91,6 +91,8 @@ Check a change with a quick run first: flicker shows only in motion, in the whol
   its own copy.
 - **The screen's content** (title, tempo, steps) is set in `screen()`, the shots and their angles
   in `SHOTS`.
+- **Colours:** the solder mask's colour comes from the board's stackup, and the screen module's
+  board gets the same; the case's from `mseq_case.py`.
 - **Flicker:** faces that coincide flicker as the board turns. `unfight()` moves apart those in
   view (the MIDI sockets, the slide switches, the plates on the panels), by hundredths of a
   millimetre. After a board change, check that no new ones show.

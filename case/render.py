@@ -95,6 +95,14 @@ def linear(c):
     return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
 
 
+def mask_colour():
+    """The top solder mask's colour in the board file's stackup, linear."""
+    with open(mc.BOARD) as f:
+        board = f.read()
+    hex_ = re.search(r'\(type "Top Solder Mask"\)[^()]*(?:\([^()]*\)[^()]*)*?\(color "#([0-9A-Fa-f]{6})', board).group(1)
+    return tuple(linear(int(hex_[i:i + 2], 16) / 255) for i in (0, 2, 4))
+
+
 def to_scene(x, y, z):
     """A point of mseq_case.py (mm, y down, z up from the bottom plate's top) in the glTF (m)."""
     return mathutils.Vector((x / 1000, -y / 1000, (z - mc.BOARD_TOP + mc.BOARD_T) / 1000))
@@ -106,13 +114,15 @@ def bsdf(material):
 
 def restyle():
     """The case's materials, told apart by the colours mseq_case.py gives them, become clear
-    acrylic, frosted engraving, brass and steel; the board's solder mask gets a gloss."""
+    acrylic, frosted engraving, brass and steel; the board's solder mask, and the screen module's
+    board, get the stackup's colour and a gloss."""
     def colour(c):
         return tuple(linear(v) for v in c[0])
 
     kinds = {"acrylic": colour(mc.ACRYLIC), "frosted": colour(mc.FROSTED),
-             "brass": colour(mc.BRASS), "steel": colour(mc.STEEL), "black": colour(mc.BLACK)}
-    found = set()
+             "brass": colour(mc.BRASS), "steel": colour(mc.STEEL), "black": colour(mc.BLACK),
+             "screen module": colour(mc.BLUE_PCB)}
+    found, masks = set(), []
     for m in bpy.data.materials:
         if not m.use_nodes:
             continue
@@ -143,13 +153,24 @@ def restyle():
             p.inputs["Roughness"].default_value = 0.3
         elif kind == "black":
             p.inputs["Roughness"].default_value = 0.12
-        elif alpha < 0.95 and base[2] > base[0]:  # the solder mask, blue and see-through
+        elif kind == "screen module":  # its circuit board: the same blue and gloss as the board's
+            p.inputs["Base Color"].default_value = (*mask_colour(), 1)
+            p.inputs["Metallic"].default_value = 0.0  # the export makes it metal: a bright, tinted mirror
             p.inputs["Roughness"].default_value = 0.22
             p.inputs["Coat Weight"].default_value = 0.4
+        elif alpha < 0.95 and m.name not in masks:  # the solder mask: KiCad gives it its alpha
+            # KiCad's glTF doesn't keep the mask's colour as the board file has it, and lets the
+            # board's olive core show through: the colour comes from the stackup, a little more opaque.
+            p.inputs["Base Color"].default_value = (*mask_colour(), 1)
+            p.inputs["Alpha"].default_value = 1.0
+            p.inputs["Roughness"].default_value = 0.22
+            p.inputs["Coat Weight"].default_value = 0.4
+            masks.append(m.name)
             kind = "solder mask"
         if kind:
             found.add(kind)
-    missing = {"acrylic", "frosted", "brass", "steel", "solder mask"} - found
+    print("solder mask: " + ", ".join(masks), flush=True)
+    missing = {"acrylic", "frosted", "brass", "steel", "screen module", "solder mask"} - found
     if missing:
         sys.exit(f"render.py: no material for {', '.join(sorted(missing))} in {GLB}")
     unfight(acrylic, frosted)
@@ -381,20 +402,41 @@ def build():
     background = world.node_tree.nodes["Background"]
     background.inputs["Strength"].default_value = 0.35
     world.node_tree.links.new(env.outputs["Color"], background.inputs["Color"])
-    # The dome: white overhead, light grey at the horizon and below; no edges for the acrylic to mirror.
+    # The dome, two of them in one. What the acrylic mirrors: white overhead, light grey at the
+    # horizon and below, no edges to flash. What lights the board and the ground: mostly from
+    # overhead, so the shadow stays close under the case instead of greying the picture's edges.
     dome = bpy.data.worlds.new("dome")
     dome.use_nodes = True
     nodes, links = dome.node_tree.nodes, dome.node_tree.links
     direction = nodes.new("ShaderNodeTexCoord")
     xyz = nodes.new("ShaderNodeSeparateXYZ")
-    ramp = nodes.new("ShaderNodeValToRGB")
     links.new(direction.outputs["Generated"], xyz.inputs[0])
-    links.new(xyz.outputs["Z"], ramp.inputs["Fac"])
-    stops = ramp.color_ramp.elements
-    stops[0].position, stops[0].color = 0.0, (0.5, 0.5, 0.5, 1)
-    stops[1].position, stops[1].color = 1.0, (2.2, 2.2, 2.2, 1)
-    stops.new(0.15).color = (0.9, 0.9, 0.9, 1)
-    links.new(ramp.outputs["Color"], nodes["Background"].inputs["Color"])
+
+    def sky(stops_):
+        ramp = nodes.new("ShaderNodeValToRGB")
+        links.new(xyz.outputs["Z"], ramp.inputs["Fac"])
+        stops = ramp.color_ramp.elements
+        (p0, v0), (p1, v1), *middle = stops_
+        stops[0].position, stops[0].color = p0, (v0, v0, v0, 1)
+        stops[1].position, stops[1].color = p1, (v1, v1, v1, 1)
+        for p, v in middle:
+            stops.new(p).color = (v, v, v, 1)
+        background = nodes.new("ShaderNodeBackground")
+        links.new(ramp.outputs["Color"], background.inputs["Color"])
+        return background
+
+    mirrored = sky([(0.0, 0.5), (1.0, 2.2), (0.15, 0.9)])
+    lighting = sky([(0.0, 0.0), (1.0, 3.2), (0.4, 0.05)])
+    path = nodes.new("ShaderNodeLightPath")
+    either = nodes.new("ShaderNodeMath")
+    either.operation = "MAXIMUM"
+    links.new(path.outputs["Is Glossy Ray"], either.inputs[0])
+    links.new(path.outputs["Is Transmission Ray"], either.inputs[1])
+    mix = nodes.new("ShaderNodeMixShader")
+    links.new(either.outputs[0], mix.inputs["Fac"])
+    links.new(lighting.outputs[0], mix.inputs[1])
+    links.new(mirrored.outputs[0], mix.inputs[2])
+    links.new(mix.outputs[0], nodes["World Output"].inputs["Surface"])
     for name, offset, size, power in (("key", (-0.14, -0.20, 0.55), 0.5, 80.0),
                                       ("fill", (0.30, -0.12, 0.45), 0.5, 30.0),
                                       ("rim", (0.08, 0.30, 0.50), 0.4, 35.0)):
@@ -477,10 +519,18 @@ def setup_render(samples, quick):
 
 # --- Pictures ---------------------------------------------------------------------------------
 
-def on_paper(src, dst, size):
+# The turntable's soft shadow would run off the frame and grey the video's edges on the page: in
+# the outer 15 % of the frame, the ground's shadow (black and see-through, unlike the case) fades
+# out. An ffmpeg filter, for the frames before they are put on the paper colour.
+FADE_SHADOW = ("format=rgba,geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)':a='alpha(X,Y)*(1-lt(r(X,Y)+g(X,Y)+b(X,Y),6)"
+               "*(1-st(0,clip(min(min(X,W-1-X),min(Y,H-1-Y))/(0.15*H),0,1))*ld(0)*(3-2*ld(0))))'")
+
+
+def on_paper(src, dst, size, fade=False):
     """A render with transparency, on the website's colour."""
+    graph = f"[1]{FADE_SHADOW}[f];[0][f]overlay=format=auto" if fade else "[0][1]overlay=format=auto"
     run(["ffmpeg", "-loglevel", "error", "-y", "-f", "lavfi", "-i", f"color=c=0x{PAPER}:s={size[0]}x{size[1]}",
-         "-i", src, "-filter_complex", "[0][1]overlay=format=auto", "-frames:v", "1", dst])
+         "-i", src, "-filter_complex", graph, "-frames:v", "1", dst])
 
 
 def stage(shot):
@@ -513,7 +563,7 @@ def turntable(cam, pivot, centre, corners, quick, only_frames=None):
     shot = SHOTS["turntable"]
     stage(shot)
     aim(cam, centre, turntable_corners(corners, centre), shot["azimuth"], shot["elevation"], shot["size"],
-        margin=1.02)
+        margin=1.1)
     scene = bpy.context.scene
     frames = TURNTABLE_SECONDS * FPS  # every frame, even quick: flicker shows only in motion
     scene.frame_start, scene.frame_end, scene.render.fps = 1, frames, FPS
@@ -536,12 +586,15 @@ def turntable(cam, pivot, centre, corners, quick, only_frames=None):
     w, h = w - w % 2, h - h % 2
     inputs = ["-f", "lavfi", "-i", f"color=c=0x{PAPER}:s={w}x{h}:r={FPS}", "-framerate", str(FPS),
               "-i", os.path.join(folder, "%04d.png")]
-    graph = ["-filter_complex", f"[1]crop={w}:{h}:0:0[f];[0][f]overlay=shortest=1:format=auto,format=yuv420p"]
-    run(["ffmpeg", "-loglevel", "error", "-y", *inputs, *graph, "-c:v", "libx264", "-crf", "26", "-preset",
+    # Colours tagged as what they are (BT.709), so that browsers show the paper colour as the page's.
+    TAGS = ["-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv"]
+    graph = ["-filter_complex", f"[1]crop={w}:{h}:0:0,{FADE_SHADOW}[f];[0][f]overlay=shortest=1:format=auto,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,"
+             "setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv"]
+    run(["ffmpeg", "-loglevel", "error", "-y", *inputs, *graph, *TAGS, "-c:v", "libx264", "-crf", "26", "-preset",
          "slow", "-movflags", "+faststart", "-an", os.path.join(OUT, "turntable.mp4")])
-    run(["ffmpeg", "-loglevel", "error", "-y", *inputs, *graph, "-c:v", "libvpx-vp9", "-crf", "38", "-b:v", "0",
+    run(["ffmpeg", "-loglevel", "error", "-y", *inputs, *graph, *TAGS, "-c:v", "libvpx-vp9", "-crf", "38", "-b:v", "0",
          "-row-mt", "1", "-an", os.path.join(OUT, "turntable.webm")])
-    on_paper(os.path.join(folder, "0001.png"), os.path.join(OUT, "turntable_poster.png"), (w, h))
+    on_paper(os.path.join(folder, "0001.png"), os.path.join(OUT, "turntable_poster.png"), (w, h), fade=True)
 
 
 def _linear_keys(obj):
