@@ -13,12 +13,14 @@ KiCad 10 hardware design for the MSeq board, which runs
   32.768 kHz LSE crystals
 - MIDI: 2 × IN (H11L1M opto-isolated), 1 × OUT and 1 × THRU (74HCT125 buffered), 5-pin DIN sockets
 - USB-C: USB-to-UART bridge (CP2102N) with ESD protection, also powers the board
+- USB-C host: for a USB MIDI keyboard or controller, with switched, current-limited 5 V (TPS25821)
+  and ESD protection (USBLC6-2)
 - Storage: 16 Mbit SPI NOR flash (W25Q16JV) and 256 kbit SPI FRAM (MB85RS256B)
-- Power: 5 V from USB, AMS1117-3.3 regulator, ON/OFF switch
+- Power: 5 V from USB through a TPS25200 current limiter, AMS1117-3.3 regulator, ON/OFF switch
 - Controls: MASTER/SLAVE sync switch, RESET and BOOT buttons
 - Headers: 10-pin SWD/JTAG (1.27 mm), 4-pin I2C header for a display
 - LEDs: power, MIDI activity
-- Board: 2 layers, 114.7 × 69.6 mm, 1.6 mm FR-4
+- Board: 2 layers, 122.7 × 69.6 mm, 1.6 mm FR-4
 - Case: laser-cut 3 mm acrylic, generated from the board file: see [case/](case/)
 
 ## 3D models
