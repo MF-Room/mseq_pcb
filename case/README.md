@@ -67,3 +67,30 @@ script, each with a comment.
 - **To export to STEP or GLB** (File > Export), tick "Substitute similarly named models", or the
   case is left out.
 - **The copy is only for looking:** each run overwrites it, and git ignores it.
+
+## Renders
+
+`render.py` renders the board in its case for the website: three stills (three-quarter view,
+top, connector side) and a 6 s turntable loop as MP4 and WebM, on the site's paper colour.
+
+```sh
+blender -b -P case/render.py                 # everything: about 40 min on an RTX 2070
+blender -b -P case/render.py -- --quick      # small and noisy, to try light and angles
+blender -b -P case/render.py -- --only top   # some of: hero top connectors turntable
+blender -b -P case/render.py -- --quick --samples 64 --only turntable   # the loop at half size: ~10 min
+blender -b -P case/render.py -- --only turntable --frames 80-91         # some frames at full size
+```
+
+Check a change with a quick run first: flicker shows only in motion, in the whole loop.
+
+- **Needs** Blender 5, KiCad 10's `kicad-cli` and ffmpeg. With the Geist fonts installed, the
+  screen and the silkscreen use them.
+- **It downloads** the KiCad library's 3D models that the board names, once, into
+  `case/.render/3dmodels/`.
+- **Results** are written to `case/.render/out/` (git ignores `case/.render/`). The website keeps
+  its own copy.
+- **The screen's content** (title, tempo, steps) is set in `screen()`, the shots and their angles
+  in `SHOTS`.
+- **Flicker:** faces that coincide flicker as the board turns. `unfight()` moves apart those in
+  view (the MIDI sockets, the slide switches, the plates on the panels), by hundredths of a
+  millimetre. After a board change, check that no new ones show.
