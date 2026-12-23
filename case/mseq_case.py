@@ -71,7 +71,7 @@ USB_HOLE = (13.5, 8.0)  # in the panel: room for that plug body, and more up and
 USB_RADIUS = 0.75
 # The USB-C sockets, and their engraved labels: USB1 powers the board and talks to a computer, USB2
 # is the host port a USB MIDI keyboard or controller plugs into.
-USBS = [("USB1", "USB"), ("USB2", "USB MIDI")]
+USBS = [("USB1", "PC / PWR"), ("USB2", "USB MIDI")]
 
 # Parts that reach past a panel's inner face, by footprint: the height range above the board of
 # what crosses it. The x/y extent comes from the footprint's fabrication outline.

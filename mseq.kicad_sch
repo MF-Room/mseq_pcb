@@ -8566,8 +8566,8 @@
 	)
 	(text_box "LEDS"
 		(exclude_from_sim no)
-		(at 140.97 233.68 0)
-		(size 43.18 49.53)
+		(at 140.97 228.6 0)
+		(size 43.18 54.61)
 		(margins 0.9525 0.9525 0.9525 0.9525)
 		(stroke
 			(width 0)
@@ -8845,7 +8845,7 @@
 		(uuid "1f63177c-c7a8-4dd1-8ead-babaef99218d")
 	)
 	(junction
-		(at 172.72 267.97)
+		(at 172.72 259.08)
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "209272b1-5df8-4b0b-85e8-796059005635")
@@ -8917,7 +8917,7 @@
 		(uuid "3da10c44-88ab-4b04-bcaf-02a1241bf2bc")
 	)
 	(junction
-		(at 172.72 257.81)
+		(at 172.72 248.92)
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "3e68886c-921c-4cdd-a642-23dcf47226c7")
@@ -9259,7 +9259,7 @@
 		(uuid "f27db5c8-4076-4482-b9c9-8543db069aba")
 	)
 	(junction
-		(at 172.72 246.38)
+		(at 172.72 238.76)
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "f4c4e40b-6b6d-49a5-a028-8a91bf2495b6")
@@ -9299,6 +9299,12 @@
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "fca61235-8f11-4adf-89c8-8831dcb5922a")
+	)
+	(junction
+		(at 172.72 269.24)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "b9100baa-f754-433d-86fa-e6d36ebf5ec7")
 	)
 	(no_connect
 		(at 30.48 31.75)
@@ -9405,10 +9411,6 @@
 		(uuid "75c10d28-e47a-4d46-8199-0b8416dfa2d2")
 	)
 	(no_connect
-		(at 300.99 100.33)
-		(uuid "7aee2962-1908-4870-9bfc-707e91dd4b08")
-	)
-	(no_connect
 		(at 300.99 107.95)
 		(uuid "7d7fce9a-4b6c-4212-bd65-faa0e1571071")
 	)
@@ -9462,7 +9464,7 @@
 	)
 	(wire
 		(pts
-			(xy 172.72 245.11) (xy 172.72 246.38)
+			(xy 172.72 237.49) (xy 172.72 238.76)
 		)
 		(stroke
 			(width 0)
@@ -9482,7 +9484,7 @@
 	)
 	(wire
 		(pts
-			(xy 149.86 279.4) (xy 153.67 279.4)
+			(xy 149.86 269.24) (xy 153.67 269.24)
 		)
 		(stroke
 			(width 0)
@@ -9602,7 +9604,7 @@
 	)
 	(wire
 		(pts
-			(xy 149.86 246.38) (xy 153.67 246.38)
+			(xy 149.86 238.76) (xy 153.67 238.76)
 		)
 		(stroke
 			(width 0)
@@ -9682,7 +9684,7 @@
 	)
 	(wire
 		(pts
-			(xy 149.86 267.97) (xy 153.67 267.97)
+			(xy 149.86 259.08) (xy 153.67 259.08)
 		)
 		(stroke
 			(width 0)
@@ -10162,7 +10164,7 @@
 	)
 	(wire
 		(pts
-			(xy 172.72 257.81) (xy 172.72 279.4)
+			(xy 172.72 248.92) (xy 172.72 279.4)
 		)
 		(stroke
 			(width 0)
@@ -10222,7 +10224,7 @@
 	)
 	(wire
 		(pts
-			(xy 170.18 267.97) (xy 172.72 267.97)
+			(xy 170.18 259.08) (xy 172.72 259.08)
 		)
 		(stroke
 			(width 0)
@@ -10872,7 +10874,7 @@
 	)
 	(wire
 		(pts
-			(xy 149.86 257.81) (xy 153.67 257.81)
+			(xy 149.86 248.92) (xy 153.67 248.92)
 		)
 		(stroke
 			(width 0)
@@ -11222,7 +11224,7 @@
 	)
 	(wire
 		(pts
-			(xy 162.56 267.97) (xy 161.29 267.97)
+			(xy 162.56 259.08) (xy 161.29 259.08)
 		)
 		(stroke
 			(width 0)
@@ -11752,7 +11754,7 @@
 	)
 	(wire
 		(pts
-			(xy 162.56 257.81) (xy 161.29 257.81)
+			(xy 162.56 248.92) (xy 161.29 248.92)
 		)
 		(stroke
 			(width 0)
@@ -11842,7 +11844,7 @@
 	)
 	(wire
 		(pts
-			(xy 162.56 279.4) (xy 161.29 279.4)
+			(xy 162.56 269.24) (xy 161.29 269.24)
 		)
 		(stroke
 			(width 0)
@@ -12122,7 +12124,7 @@
 	)
 	(wire
 		(pts
-			(xy 170.18 279.4) (xy 172.72 279.4)
+			(xy 170.18 269.24) (xy 172.72 269.24)
 		)
 		(stroke
 			(width 0)
@@ -12652,7 +12654,7 @@
 	)
 	(wire
 		(pts
-			(xy 172.72 246.38) (xy 172.72 257.81)
+			(xy 172.72 238.76) (xy 172.72 248.92)
 		)
 		(stroke
 			(width 0)
@@ -12702,7 +12704,7 @@
 	)
 	(wire
 		(pts
-			(xy 170.18 257.81) (xy 172.72 257.81)
+			(xy 170.18 248.92) (xy 172.72 248.92)
 		)
 		(stroke
 			(width 0)
@@ -12802,7 +12804,7 @@
 	)
 	(wire
 		(pts
-			(xy 172.72 246.38) (xy 170.18 246.38)
+			(xy 172.72 238.76) (xy 170.18 238.76)
 		)
 		(stroke
 			(width 0)
@@ -12862,7 +12864,7 @@
 	)
 	(wire
 		(pts
-			(xy 162.56 246.38) (xy 161.29 246.38)
+			(xy 162.56 238.76) (xy 161.29 238.76)
 		)
 		(stroke
 			(width 0)
@@ -13090,6 +13092,46 @@
 		)
 		(uuid "fefe11b5-475f-425e-a109-5cea9712c9b3")
 	)
+	(wire
+		(pts
+			(xy 149.86 279.4) (xy 153.67 279.4)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "2951a4fa-ed85-4a0a-9fe7-6d040c6a385c")
+	)
+	(wire
+		(pts
+			(xy 300.99 100.33) (xy 306.07 100.33)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "af1a301c-7e29-494f-a394-f60d60c26506")
+	)
+	(wire
+		(pts
+			(xy 162.56 279.4) (xy 161.29 279.4)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "00740e74-ddd1-4bd7-82a0-0fc2e6217bd9")
+	)
+	(wire
+		(pts
+			(xy 170.18 279.4) (xy 172.72 279.4)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "f09d049b-3557-4199-9c3c-a7bf0f2fd423")
+	)
 	(label "A3"
 		(at 306.07 95.25 0)
 		(effects
@@ -13101,7 +13143,7 @@
 		(uuid "06fd762d-2364-4053-8bea-d8162010d4c4")
 	)
 	(label "A15"
-		(at 149.86 279.4 0)
+		(at 149.86 269.24 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -13551,7 +13593,7 @@
 		(uuid "8e2360ab-45f9-4ac5-8f92-a29382a7a65e")
 	)
 	(label "A3"
-		(at 149.86 267.97 0)
+		(at 149.86 259.08 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -13581,7 +13623,7 @@
 		(uuid "9dbb0e93-3b35-4103-adb7-12a7a831bde3")
 	)
 	(label "B3"
-		(at 149.86 257.81 0)
+		(at 149.86 248.92 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -13909,6 +13951,26 @@
 			(justify left bottom)
 		)
 		(uuid "fb13c2dd-402c-4f57-ba51-0de559af2263")
+	)
+	(label "A5"
+		(at 306.07 100.33 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "cef3e94a-1a92-4544-a2ae-7704779b09fd")
+	)
+	(label "A5"
+		(at 149.86 279.4 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "3cef5704-ce8b-45e1-a211-a5fa63c0a22b")
 	)
 	(symbol
 		(lib_id "Device:C")
@@ -14609,7 +14671,7 @@
 	)
 	(symbol
 		(lib_id "Device:R")
-		(at 166.37 246.38 270)
+		(at 166.37 238.76 270)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -14619,7 +14681,7 @@
 		(dnp no)
 		(uuid "0f63b381-8596-4c02-948b-f3c9e23d9d3d")
 		(property "Reference" "R11"
-			(at 166.37 241.046 90)
+			(at 166.37 233.426 90)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -14629,7 +14691,7 @@
 			)
 		)
 		(property "Value" "3.9K"
-			(at 166.37 243.586 90)
+			(at 166.37 235.966 90)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -14639,7 +14701,7 @@
 			)
 		)
 		(property "Footprint" "Resistor_SMD:R_0805_2012Metric"
-			(at 166.37 244.602 90)
+			(at 166.37 236.982 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -14650,7 +14712,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 166.37 246.38 0)
+			(at 166.37 238.76 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -14661,7 +14723,7 @@
 			)
 		)
 		(property "Description" "Resistor"
-			(at 166.37 246.38 0)
+			(at 166.37 238.76 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -14672,7 +14734,7 @@
 			)
 		)
 		(property "MPN" "0805W8F3901T5E"
-			(at 166.37 246.38 90)
+			(at 166.37 238.76 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -14683,7 +14745,7 @@
 			)
 		)
 		(property "LCSC" "C17614"
-			(at 166.37 246.38 90)
+			(at 166.37 238.76 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -22319,7 +22381,7 @@
 	)
 	(symbol
 		(lib_id "Device:R")
-		(at 166.37 257.81 270)
+		(at 166.37 248.92 270)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -22329,7 +22391,7 @@
 		(dnp no)
 		(uuid "782e74a7-58e9-433e-b096-6426f6bece3f")
 		(property "Reference" "R12"
-			(at 166.37 252.476 90)
+			(at 166.37 243.586 90)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -22339,7 +22401,7 @@
 			)
 		)
 		(property "Value" "390R"
-			(at 166.37 255.016 90)
+			(at 166.37 246.126 90)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -22349,7 +22411,7 @@
 			)
 		)
 		(property "Footprint" "Resistor_SMD:R_0805_2012Metric"
-			(at 166.37 256.032 90)
+			(at 166.37 247.142 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -22360,7 +22422,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 166.37 257.81 0)
+			(at 166.37 248.92 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -22371,7 +22433,7 @@
 			)
 		)
 		(property "Description" "Resistor"
-			(at 166.37 257.81 0)
+			(at 166.37 248.92 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -22382,7 +22444,7 @@
 			)
 		)
 		(property "MPN" "0805W8F3900T5E"
-			(at 166.37 257.81 90)
+			(at 166.37 248.92 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -22393,7 +22455,7 @@
 			)
 		)
 		(property "LCSC" "C17655"
-			(at 166.37 257.81 90)
+			(at 166.37 248.92 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -22739,7 +22801,7 @@
 	)
 	(symbol
 		(lib_id "Device:LED")
-		(at 157.48 246.38 0)
+		(at 157.48 238.76 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -22750,7 +22812,7 @@
 		(fields_autoplaced yes)
 		(uuid "7f2660b4-73ee-49b0-82bd-32a7e3faea6b")
 		(property "Reference" "D3"
-			(at 155.8925 240.03 0)
+			(at 155.8925 232.41 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -22760,7 +22822,7 @@
 			)
 		)
 		(property "Value" "G_LED"
-			(at 155.8925 242.57 0)
+			(at 155.8925 234.95 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -22770,7 +22832,7 @@
 			)
 		)
 		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
-			(at 157.48 246.38 0)
+			(at 157.48 238.76 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -22781,7 +22843,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 157.48 246.38 0)
+			(at 157.48 238.76 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -22792,7 +22854,7 @@
 			)
 		)
 		(property "Description" "Light emitting diode"
-			(at 157.48 246.38 0)
+			(at 157.48 238.76 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -22803,7 +22865,7 @@
 			)
 		)
 		(property "Sim.Pins" ""
-			(at 157.48 246.38 0)
+			(at 157.48 238.76 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -22814,7 +22876,7 @@
 			)
 		)
 		(property "MPN" "E6Q0603VGAC1UDA"
-			(at 157.48 246.38 0)
+			(at 157.48 238.76 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -22825,7 +22887,7 @@
 			)
 		)
 		(property "LCSC" "C375576"
-			(at 157.48 246.38 0)
+			(at 157.48 238.76 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -23263,7 +23325,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 149.86 246.38 0)
+		(at 149.86 238.76 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -23274,7 +23336,7 @@
 		(fields_autoplaced yes)
 		(uuid "8392ae91-6979-4382-aaa9-6aa27eb7cb20")
 		(property "Reference" "#PWR027"
-			(at 149.86 252.73 0)
+			(at 149.86 245.11 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -23285,7 +23347,7 @@
 			)
 		)
 		(property "Value" "GND"
-			(at 149.86 251.46 0)
+			(at 149.86 243.84 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -23296,7 +23358,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 149.86 246.38 0)
+			(at 149.86 238.76 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -23307,7 +23369,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 149.86 246.38 0)
+			(at 149.86 238.76 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -23318,7 +23380,7 @@
 			)
 		)
 		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
-			(at 149.86 246.38 0)
+			(at 149.86 238.76 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -23975,7 +24037,7 @@
 	)
 	(symbol
 		(lib_id "Device:R")
-		(at 166.37 279.4 270)
+		(at 166.37 269.24 270)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -23985,7 +24047,7 @@
 		(dnp no)
 		(uuid "8a59126a-3e43-48e2-8e2d-66460256893d")
 		(property "Reference" "R13"
-			(at 166.37 274.066 90)
+			(at 166.37 263.906 90)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -23995,7 +24057,7 @@
 			)
 		)
 		(property "Value" "390R"
-			(at 166.37 276.606 90)
+			(at 166.37 266.446 90)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -24005,7 +24067,7 @@
 			)
 		)
 		(property "Footprint" "Resistor_SMD:R_0805_2012Metric"
-			(at 166.37 277.622 90)
+			(at 166.37 267.462 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -24016,7 +24078,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 166.37 279.4 0)
+			(at 166.37 269.24 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -24027,7 +24089,7 @@
 			)
 		)
 		(property "Description" "Resistor"
-			(at 166.37 279.4 0)
+			(at 166.37 269.24 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -24038,7 +24100,7 @@
 			)
 		)
 		(property "MPN" "0805W8F3900T5E"
-			(at 166.37 279.4 90)
+			(at 166.37 269.24 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -24049,7 +24111,7 @@
 			)
 		)
 		(property "LCSC" "C17655"
-			(at 166.37 279.4 90)
+			(at 166.37 269.24 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -24937,7 +24999,7 @@
 	)
 	(symbol
 		(lib_id "power:+3.3V")
-		(at 172.72 245.11 0)
+		(at 172.72 237.49 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -24947,7 +25009,7 @@
 		(dnp no)
 		(uuid "92d720fa-b1c8-4c41-9ab5-6c90a4029ea7")
 		(property "Reference" "#PWR028"
-			(at 172.72 248.92 0)
+			(at 172.72 241.3 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -24958,7 +25020,7 @@
 			)
 		)
 		(property "Value" "+3.3V"
-			(at 172.466 241.046 0)
+			(at 172.466 233.426 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -24968,7 +25030,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 172.72 245.11 0)
+			(at 172.72 237.49 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -24979,7 +25041,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 172.72 245.11 0)
+			(at 172.72 237.49 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -24990,7 +25052,7 @@
 			)
 		)
 		(property "Description" "Power symbol creates a global label with name \"+3.3V\""
-			(at 172.72 245.11 0)
+			(at 172.72 237.49 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -25726,7 +25788,7 @@
 	)
 	(symbol
 		(lib_id "Device:LED")
-		(at 157.48 267.97 0)
+		(at 157.48 259.08 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -25737,7 +25799,7 @@
 		(fields_autoplaced yes)
 		(uuid "a5566792-3de5-4a05-83ba-105b2e6374f6")
 		(property "Reference" "D7"
-			(at 155.8925 261.62 0)
+			(at 155.8925 252.73 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -25747,7 +25809,7 @@
 			)
 		)
 		(property "Value" "B_LED"
-			(at 155.8925 264.16 0)
+			(at 155.8925 255.27 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -25757,7 +25819,7 @@
 			)
 		)
 		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
-			(at 157.48 267.97 0)
+			(at 157.48 259.08 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -25768,7 +25830,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 157.48 267.97 0)
+			(at 157.48 259.08 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -25779,7 +25841,7 @@
 			)
 		)
 		(property "Description" "Light emitting diode"
-			(at 157.48 267.97 0)
+			(at 157.48 259.08 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -25790,7 +25852,7 @@
 			)
 		)
 		(property "MPN" "E6Q0603QBAC1UDA"
-			(at 157.48 267.97 0)
+			(at 157.48 259.08 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -25801,7 +25863,7 @@
 			)
 		)
 		(property "LCSC" "C375575"
-			(at 157.48 267.97 0)
+			(at 157.48 259.08 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -26343,7 +26405,7 @@
 	)
 	(symbol
 		(lib_id "Device:LED")
-		(at 157.48 257.81 0)
+		(at 157.48 248.92 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -26354,7 +26416,7 @@
 		(fields_autoplaced yes)
 		(uuid "abd49afb-e9bd-4204-96ca-30b301b2e005")
 		(property "Reference" "D4"
-			(at 155.8925 251.46 0)
+			(at 155.8925 242.57 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -26364,7 +26426,7 @@
 			)
 		)
 		(property "Value" "B_LED"
-			(at 155.8925 254 0)
+			(at 155.8925 245.11 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -26374,7 +26436,7 @@
 			)
 		)
 		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
-			(at 157.48 257.81 0)
+			(at 157.48 248.92 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -26385,7 +26447,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 157.48 257.81 0)
+			(at 157.48 248.92 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -26396,7 +26458,7 @@
 			)
 		)
 		(property "Description" "Light emitting diode"
-			(at 157.48 257.81 0)
+			(at 157.48 248.92 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -26407,7 +26469,7 @@
 			)
 		)
 		(property "MPN" "E6Q0603QBAC1UDA"
-			(at 157.48 257.81 0)
+			(at 157.48 248.92 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -26418,7 +26480,7 @@
 			)
 		)
 		(property "LCSC" "C375575"
-			(at 157.48 257.81 0)
+			(at 157.48 248.92 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -26638,7 +26700,7 @@
 	)
 	(symbol
 		(lib_id "Device:LED")
-		(at 157.48 279.4 0)
+		(at 157.48 269.24 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -26649,7 +26711,7 @@
 		(fields_autoplaced yes)
 		(uuid "af36de50-f994-4467-b8dd-ce9c0ff7a9bf")
 		(property "Reference" "D5"
-			(at 155.8925 273.05 0)
+			(at 155.8925 262.89 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -26659,7 +26721,7 @@
 			)
 		)
 		(property "Value" "B_LED"
-			(at 155.8925 275.59 0)
+			(at 155.8925 265.43 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -26669,7 +26731,7 @@
 			)
 		)
 		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
-			(at 157.48 279.4 0)
+			(at 157.48 269.24 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -26680,7 +26742,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 157.48 279.4 0)
+			(at 157.48 269.24 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -26691,7 +26753,7 @@
 			)
 		)
 		(property "Description" "Light emitting diode"
-			(at 157.48 279.4 0)
+			(at 157.48 269.24 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -26702,7 +26764,7 @@
 			)
 		)
 		(property "MPN" "E6Q0603QBAC1UDA"
-			(at 157.48 279.4 0)
+			(at 157.48 269.24 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -26713,7 +26775,7 @@
 			)
 		)
 		(property "LCSC" "C375575"
-			(at 157.48 279.4 0)
+			(at 157.48 269.24 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -29153,7 +29215,7 @@
 	)
 	(symbol
 		(lib_id "Device:R")
-		(at 166.37 267.97 270)
+		(at 166.37 259.08 270)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -29163,7 +29225,7 @@
 		(dnp no)
 		(uuid "d547476b-23de-4c33-abac-e2353c4ef13b")
 		(property "Reference" "R21"
-			(at 166.37 262.636 90)
+			(at 166.37 253.746 90)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -29173,7 +29235,7 @@
 			)
 		)
 		(property "Value" "390R"
-			(at 166.37 265.176 90)
+			(at 166.37 256.286 90)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -29183,7 +29245,7 @@
 			)
 		)
 		(property "Footprint" "Resistor_SMD:R_0805_2012Metric"
-			(at 166.37 266.192 90)
+			(at 166.37 257.302 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -29194,7 +29256,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 166.37 267.97 0)
+			(at 166.37 259.08 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -29205,7 +29267,7 @@
 			)
 		)
 		(property "Description" "Resistor"
-			(at 166.37 267.97 0)
+			(at 166.37 259.08 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -29216,7 +29278,7 @@
 			)
 		)
 		(property "MPN" "0805W8F3900T5E"
-			(at 166.37 267.97 90)
+			(at 166.37 259.08 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -29227,7 +29289,7 @@
 			)
 		)
 		(property "LCSC" "C17655"
-			(at 166.37 267.97 90)
+			(at 166.37 259.08 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -31495,6 +31557,209 @@
 			(project "mseq"
 				(path "/4f5593bf-962d-4fa9-909b-449bd6b94d0f"
 					(reference "FB3")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 157.48 279.4 270)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "38e8e3a1-38d6-40ce-b57e-a2747725e5c7")
+		(property "Reference" "R32"
+			(at 157.48 274.066 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "1k"
+			(at 157.48 276.606 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
+			(at 157.48 277.622 90)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 157.48 279.4 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Resistor"
+			(at 157.48 279.4 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "0603WAF1001T5E"
+			(at 157.48 279.4 90)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C21190"
+			(at 157.48 279.4 90)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "2"
+			(uuid "1b379621-955d-4fa5-b9fb-10dfa56ae8c2")
+		)
+		(pin "1"
+			(uuid "f9ca2918-2753-4a49-9fdb-46284573b822")
+		)
+		(instances
+			(project "mseq"
+				(path "/4f5593bf-962d-4fa9-909b-449bd6b94d0f"
+					(reference "R32")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:LED")
+		(at 166.37 279.4 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "b105d6c6-f582-429c-b198-8955f623d751")
+		(property "Reference" "D9"
+			(at 164.7825 273.05 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "B_LED"
+			(at 164.7825 275.59 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+			(at 166.37 279.4 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 166.37 279.4 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Light emitting diode"
+			(at 166.37 279.4 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "E6Q0603QBAC1UDA"
+			(at 166.37 279.4 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C375575"
+			(at 166.37 279.4 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "2"
+			(uuid "27967968-a0fb-4027-b766-057f19b85b7b")
+		)
+		(pin "1"
+			(uuid "5bd84808-d503-4666-9460-e62cfcc95d7c")
+		)
+		(instances
+			(project "mseq"
+				(path "/4f5593bf-962d-4fa9-909b-449bd6b94d0f"
+					(reference "D9")
 					(unit 1)
 				)
 			)
