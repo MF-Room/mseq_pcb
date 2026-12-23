@@ -19,7 +19,7 @@ KiCad 10 hardware design for the MSeq board, which runs
 - Power: 5 V from USB through a TPS25200 current limiter, AMS1117-3.3 regulator, ON/OFF switch
 - Controls: MASTER/SLAVE sync switch, RESET and BOOT buttons
 - Headers: 10-pin SWD/JTAG (1.27 mm), 4-pin I2C header for a display
-- LEDs: power, MIDI activity
+- LEDs: power, MIDI activity, USB MIDI activity
 - Board: 2 layers, 122.7 × 69.6 mm, 1.6 mm FR-4
 - Case: laser-cut 3 mm acrylic, generated from the board file: see [case/](case/)
 
