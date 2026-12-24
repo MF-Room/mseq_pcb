@@ -63,7 +63,7 @@ DIN_PLUG = 16.0
 # openings: room for that body, and its top edge 0.5 mm under the sockets' top, so no gap shows
 # over them.
 DIN_HOLE = 18.0
-DINS = [("MIDI_IN1", "MIDI IN 1"), ("MIDI_IN2", "MIDI IN 2"), ("MIDI_OUT1", "MIDI OUT"), ("MIDI_THRU1", "MIDI THRU")]
+DINS = [("MIDI_IN1", "MIDI IN"), ("MIDI_IN2", "MIDI SYNC"), ("MIDI_OUT1", "MIDI OUT"), ("MIDI_THRU1", "MIDI THRU")]
 
 USB_HEIGHT = 3.2  # HRO TYPE-C-31-M-12: about 3.2 mm tall; its opening is centred at half that
 USB_PLUG = (12.35, 6.5)  # the largest USB-C plug body the USB Type-C spec recommends (width, height)
