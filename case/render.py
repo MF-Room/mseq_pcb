@@ -57,11 +57,13 @@ SHOTS = {
     "turntable": dict(azimuth=0, elevation=26, size=(1200, 800), light="dome"),
 }
 STILL_SAMPLES, TURNTABLE_SAMPLES = 512, 96
-TURNTABLE_SECONDS, FPS = 6, 30
+TURNTABLE_SECONDS, FPS = 12, 30
 
-# The screen, 128 x 64 pixels: what an app might show. Steps with a note are filled.
+# The screen, 128 x 64 pixels: what an app might show. Steps with a note are filled. In the
+# turntable, the playhead runs at the tempo: a turn must last whole bars, for the loop to close.
 SCREEN_STEPS = "x..x..x.x..x.x.."
-SCREEN_PLAYHEAD = 4
+SCREEN_PLAYHEAD = 4  # in the stills
+SCREEN_BPM = 120
 
 
 def run(cmd, **kw):
@@ -95,12 +97,25 @@ def linear(c):
     return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
 
 
+# The solder masks that KiCad's stackup names rather than gives in hex: as they look, not KiCad's
+# own colours. White is JLCPCB's, a little off white, so that the light still models it.
+MASKS = {"White": "E6E6E2"}
+SCREEN_BLUE = "002C6B"  # the screen module's own circuit board, bought as it is
+ENIG = (0.83, 0.60, 0.27)  # the pads' gold, linear
+
+
+def from_hex(hex_):
+    return tuple(linear(int(hex_[i:i + 2], 16) / 255) for i in (0, 2, 4))
+
+
 def mask_colour():
     """The top solder mask's colour in the board file's stackup, linear."""
     with open(mc.BOARD) as f:
         board = f.read()
-    hex_ = re.search(r'\(type "Top Solder Mask"\)[^()]*(?:\([^()]*\)[^()]*)*?\(color "#([0-9A-Fa-f]{6})', board).group(1)
-    return tuple(linear(int(hex_[i:i + 2], 16) / 255) for i in (0, 2, 4))
+    name = re.search(r'\(type "Top Solder Mask"\)\s*\(color "([^"]+)"', board).group(1)
+    if not name.startswith("#") and name not in MASKS:
+        sys.exit(f"render.py: no colour for a {name} solder mask, add it to MASKS")
+    return from_hex(MASKS.get(name, name.lstrip("#")))
 
 
 def to_scene(x, y, z):
@@ -114,22 +129,28 @@ def bsdf(material):
 
 def restyle():
     """The case's materials, told apart by the colours mseq_case.py gives them, become clear
-    acrylic, frosted engraving, brass and steel; the board's solder mask, and the screen module's
-    board, get the stackup's colour and a gloss."""
+    acrylic, frosted engraving, brass and steel; the board's solder mask gets the stackup's colour
+    and a gloss, its pads the gold of ENIG, and the screen module's board its blue."""
     def colour(c):
         return tuple(linear(v) for v in c[0])
 
     kinds = {"acrylic": colour(mc.ACRYLIC), "frosted": colour(mc.FROSTED),
              "brass": colour(mc.BRASS), "steel": colour(mc.STEEL), "black": colour(mc.BLACK),
              "screen module": colour(mc.BLUE_PCB)}
+    # The board's own materials are told apart by the names of the meshes that KiCad puts them on.
+    board = {part: {m.name for o in bpy.data.objects if o.type == "MESH" and part in o.data.name
+                    for m in o.data.materials if m} for part in ("_soldermask", "_pad")}
     found, masks = set(), []
     for m in bpy.data.materials:
         if not m.use_nodes:
             continue
         p = bsdf(m)
         base = tuple(p.inputs["Base Color"].default_value)[:3]
-        alpha = p.inputs["Alpha"].default_value
         kind = next((k for k, c in kinds.items() if all(abs(a - b) < 0.01 for a, b in zip(base, c))), None)
+        if m.name in board["_soldermask"]:
+            kind = "solder mask"
+        elif m.name in board["_pad"]:
+            kind = "pads"
         if kind == "acrylic":
             acrylic = m
             p.inputs["Base Color"].default_value = (0.94, 0.97, 1.0, 1)
@@ -153,12 +174,16 @@ def restyle():
             p.inputs["Roughness"].default_value = 0.3
         elif kind == "black":
             p.inputs["Roughness"].default_value = 0.12
-        elif kind == "screen module":  # its circuit board: the same blue and gloss as the board's
-            p.inputs["Base Color"].default_value = (*mask_colour(), 1)
+        elif kind == "screen module":  # its circuit board, with a solder mask's gloss
+            p.inputs["Base Color"].default_value = (*from_hex(SCREEN_BLUE), 1)
             p.inputs["Metallic"].default_value = 0.0  # the export makes it metal: a bright, tinted mirror
             p.inputs["Roughness"].default_value = 0.22
             p.inputs["Coat Weight"].default_value = 0.4
-        elif alpha < 0.95 and m.name not in masks:  # the solder mask: KiCad gives it its alpha
+        elif kind == "pads":
+            p.inputs["Base Color"].default_value = (*ENIG, 1)
+            p.inputs["Metallic"].default_value = 1.0
+            p.inputs["Roughness"].default_value = 0.3
+        elif kind == "solder mask":
             # KiCad's glTF doesn't keep the mask's colour as the board file has it, and lets the
             # board's olive core show through: the colour comes from the stackup, a little more opaque.
             p.inputs["Base Color"].default_value = (*mask_colour(), 1)
@@ -166,15 +191,35 @@ def restyle():
             p.inputs["Roughness"].default_value = 0.22
             p.inputs["Coat Weight"].default_value = 0.4
             masks.append(m.name)
-            kind = "solder mask"
         if kind:
             found.add(kind)
     print("solder mask: " + ", ".join(masks), flush=True)
-    missing = {"acrylic", "frosted", "brass", "steel", "screen module", "solder mask"} - found
+    missing = {"acrylic", "frosted", "brass", "steel", "screen module", "solder mask", "pads"} - found
     if missing:
         sys.exit(f"render.py: no material for {', '.join(sorted(missing))} in {GLB}")
+    let_light_in(acrylic)
     unfight(acrylic, frosted)
     cut_edges(acrylic)
+
+
+def let_light_in(acrylic):
+    """Without caustics, clear acrylic would shade the board like a solid lid, and a white board
+    would look dark grey: to the light that falls on things, it is see-through, less the 4 % that
+    each face reflects. The camera and reflections still see acrylic."""
+    nodes, links = acrylic.node_tree.nodes, acrylic.node_tree.links
+    output = next(n for n in nodes if n.type == "OUTPUT_MATERIAL")
+    path = nodes.new("ShaderNodeLightPath")
+    either = nodes.new("ShaderNodeMath")
+    either.operation = "MAXIMUM"
+    links.new(path.outputs["Is Shadow Ray"], either.inputs[0])
+    links.new(path.outputs["Is Diffuse Ray"], either.inputs[1])
+    clear = nodes.new("ShaderNodeBsdfTransparent")
+    clear.inputs["Color"].default_value = (0.96, 0.96, 0.96, 1)
+    mix = nodes.new("ShaderNodeMixShader")
+    links.new(either.outputs[0], mix.inputs["Fac"])
+    links.new(bsdf(acrylic).outputs[0], mix.inputs[1])
+    links.new(clear.outputs[0], mix.inputs[2])
+    links.new(mix.outputs[0], output.inputs["Surface"])
 
 
 def pieces(me, keep):
@@ -301,7 +346,7 @@ def font(pattern, file_part):
 
 def screen(case):
     """The OLED's 128 x 64 pixels, lit, on the screen module's glass: the app's name and tempo,
-    its 16 steps, the playhead under one."""
+    its 16 steps, the playhead under one, whose note swells as it plays."""
     mx0, my0, mx1, my1 = case.screen_module
     sx, sy = (mx0 + mx1) / 2, (my0 + my1) / 2
     w, h = mc.SCREEN_PIXELS
@@ -320,6 +365,17 @@ def screen(case):
 
     verts, faces = [], []
 
+    def lit_pixels(name):
+        """The rectangles so far as an object, and a clean slate for the next."""
+        mesh = bpy.data.meshes.new(name)
+        mesh.from_pydata([tuple(v) for v in verts], [], faces)
+        mesh.materials.append(lit)
+        obj = bpy.data.objects.new(name, mesh)
+        bpy.context.collection.objects.link(obj)
+        verts.clear()
+        faces.clear()
+        return obj
+
     def rect(px0, py0, px1, py1):
         n = len(verts)
         verts.extend([at(px0, py0), at(px1, py0), at(px1, py1), at(px0, py1)])
@@ -334,16 +390,18 @@ def screen(case):
             for r in ((x, top, x + size, top + 1), (x, top + size - 1, x + size, top + size),
                       (x, top, x + 1, top + size), (x + size - 1, top, x + size, top + size)):
                 rect(*r)
-    x = left + SCREEN_PLAYHEAD * step
-    rect(x, top + size + 2, x + size, top + size + 4)
-    mesh = bpy.data.meshes.new("OLED steps")
-    mesh.from_pydata([tuple(v) for v in verts], [], faces)
-    obj = bpy.data.objects.new("OLED steps", mesh)
-    obj.data.materials.append(lit)
-    bpy.context.collection.objects.link(obj)
+    lit_pixels("OLED steps")
+    for i, note in enumerate(SCREEN_STEPS):  # what the screen adds while it plays step i
+        x = left + i * step
+        rect(x, top + size + 2, x + size, top + size + 4)
+        if note == "x":  # a pixel larger all round, as a frame: no faces over the step's own
+            for r in ((x - 1, top - 1, x + size + 1, top), (x - 1, top + size, x + size + 1, top + size + 1),
+                      (x - 1, top, x, top + size), (x + size, top, x + size + 1, top + size)):
+                rect(*r)
+        lit_pixels(f"OLED playing {i}").hide_render = i != SCREEN_PLAYHEAD
 
     pixel_font = font("Geist Pixel:style=Square", "GeistPixel")
-    for text, px, py, pixels, align in (("MSeq", 4, 4, 16, "LEFT"), ("120 BPM", 124, 6, 8, "RIGHT"),
+    for text, px, py, pixels, align in (("MSeq", 4, 4, 16, "LEFT"), (f"{SCREEN_BPM} BPM", 124, 6, 8, "RIGHT"),
                                         ("PATTERN 1", 4, 50, 8, "LEFT"), ("CH 1", 124, 50, 8, "RIGHT")):
         curve = bpy.data.curves.new(text, "FONT")
         curve.body = text
@@ -437,9 +495,9 @@ def build():
     links.new(lighting.outputs[0], mix.inputs[1])
     links.new(mirrored.outputs[0], mix.inputs[2])
     links.new(mix.outputs[0], nodes["World Output"].inputs["Surface"])
-    for name, offset, size, power in (("key", (-0.14, -0.20, 0.55), 0.5, 80.0),
-                                      ("fill", (0.30, -0.12, 0.45), 0.5, 30.0),
-                                      ("rim", (0.08, 0.30, 0.50), 0.4, 35.0)):
+    for name, offset, size, power in (("key", (-0.14, -0.20, 0.55), 0.5, 10.0),
+                                      ("fill", (0.30, -0.12, 0.45), 0.5, 4.0),
+                                      ("rim", (0.08, 0.30, 0.50), 0.4, 4.0)):
         data = bpy.data.lights.new(name, "AREA")
         data.shape, data.size, data.energy = "DISK", size, power
         light = bpy.data.objects.new(name, data)
@@ -559,6 +617,18 @@ def still(name, cam, centre, corners, quick):
     on_paper(raw, os.path.join(OUT, f"{name}.png"), size)
 
 
+def play(frames):
+    """The playhead over the turntable's frames, a sixteenth note a step, from the first step."""
+    steps = frames / FPS * SCREEN_BPM / 60 * 4
+    if steps % len(SCREEN_STEPS):
+        sys.exit(f"render.py: a turn of {frames / FPS:g} s isn't whole bars at {SCREEN_BPM} BPM")
+    for k in range(int(steps)):
+        for i in range(len(SCREEN_STEPS)):
+            o = bpy.data.objects[f"OLED playing {i}"]
+            o.hide_render = i != k % len(SCREEN_STEPS)
+            o.keyframe_insert("hide_render", frame=1 + round(k * frames / steps))
+
+
 def turntable(cam, pivot, centre, corners, quick, only_frames=None):
     shot = SHOTS["turntable"]
     stage(shot)
@@ -572,6 +642,7 @@ def turntable(cam, pivot, centre, corners, quick, only_frames=None):
     pivot.rotation_euler = (0, 0, 2 * math.pi)
     pivot.keyframe_insert("rotation_euler", index=2, frame=frames + 1)  # so the loop closes
     _linear_keys(pivot)
+    play(frames)
     folder = os.path.join(FRAMES, "turntable")
     shutil.rmtree(folder, ignore_errors=True)
     os.makedirs(folder)

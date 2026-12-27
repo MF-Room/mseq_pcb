@@ -71,13 +71,13 @@ script, each with a comment.
 ## Renders
 
 `render.py` renders the board in its case for the website: three stills (three-quarter view,
-top, connector side) and a 6 s turntable loop as MP4 and WebM, on the site's paper colour.
+top, connector side) and a 12 s turntable loop as MP4 and WebM, on the site's paper colour.
 
 ```sh
-blender -b -P case/render.py                 # everything: about 40 min on an RTX 2070
+blender -b -P case/render.py                 # everything: about 75 min on an RTX 2070
 blender -b -P case/render.py -- --quick      # small and noisy, to try light and angles
 blender -b -P case/render.py -- --only top   # some of: hero top connectors turntable
-blender -b -P case/render.py -- --quick --samples 64 --only turntable   # the loop at half size: ~10 min
+blender -b -P case/render.py -- --quick --samples 64 --only turntable   # the loop at half size: ~20 min
 blender -b -P case/render.py -- --only turntable --frames 80-91         # some frames at full size
 ```
 
@@ -89,10 +89,12 @@ Check a change with a quick run first: flicker shows only in motion, in the whol
   `case/.render/3dmodels/`.
 - **Results** are written to `case/.render/out/` (git ignores `case/.render/`). The website keeps
   its own copy.
-- **The screen's content** (title, tempo, steps) is set in `screen()`, the shots and their angles
-  in `SHOTS`.
-- **Colours:** the solder mask's colour comes from the board's stackup, and the screen module's
-  board gets the same; the case's from `mseq_case.py`.
+- **The screen's content** (title, tempo, steps) is set in `screen()` and the `SCREEN_` constants. In
+  the turntable its playhead runs at the tempo, 6 bars a turn. The shots and
+  their angles are in `SHOTS`.
+- **Colours:** the solder mask's colour comes from the board's stackup (a named one, like White,
+  through `MASKS` in `render.py`), the silkscreen's too. The pads are ENIG gold, the screen
+  module's board is blue, and the case's colours come from `mseq_case.py`.
 - **Flicker:** faces that coincide flicker as the board turns. `unfight()` moves apart those in
   view (the MIDI sockets, the slide switches, the plates on the panels), by hundredths of a
   millimetre. After a board change, check that no new ones show.
